@@ -213,7 +213,7 @@ function pages(){
      guide('睡眠指引', [g('睡眠型態', '有無失眠、是否服藥助睡'), g('每天約睡幾小時', '必填，沒有預設值', 'must')], true) +
      bodyx('身體評估', '正常不用說，異常請說出來', ['四肢','可動性','活動意願'], '沒說的欄位，系統維持預設「正常／主動」')},
    {key:'social', title:'社會互動', render: () =>
-     guide('社會互動指引', [g('宗教信仰', null, null, L.religion), g('居住狀況', null, null, L.living)], true) +
+     guide('社會互動指引', [g('宗教信仰', null, null, L.religion), g('居住狀況', '居家／獨居／機構', null, L.living)], true) +
      bodyx('身體評估', '正常不用說，異常請說出來', ['人際互動'], '沒說的話，系統維持預設「友善」')},
    {key:'prevent', title:'預防健康危害／潛能發展', small:true, render: () =>
      `<div style="font-size:22px;font-weight:700;line-height:1.5;color:var(--org)">這頁都是身體評估：<br>正常不用說，異常請說出來</div>` +
