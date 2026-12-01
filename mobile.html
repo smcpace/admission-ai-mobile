@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0F5F63">
+<title>入院評估錄音（手機）</title>
+<script src="config.js"></script>
+<style>
+:root{--teal:#0F5F63;--teal-l:#E3F1F1;--red:#C62828;--ink:#1B2428;--ink2:#3B474C;--mut:#5A676D;--line:#E6EBED;--bd:#C9D2D6;--bg2:#F4F6F7;--navy:#3D5A80;--org:#8A4B00;--org-bg:#FFF6EA;--org-bd:#F0C48A;--tagb:#E8EEF6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+button,input,select{font-family:inherit}
+.app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--bg2);border-bottom:1px solid #E1E6E8;flex:none}
+.rec{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;color:var(--red);white-space:nowrap}
+.rec i{width:12px;height:12px;border-radius:6px;background:var(--red);display:inline-block}
+.rec.paused{color:var(--mut)}.rec.paused i{background:var(--mut)}
+.rec small{color:var(--mut);font-weight:500;font-size:15px}
+.seg{display:flex;border:1px solid var(--teal);border-radius:10px;overflow:hidden;flex:none}
+.seg button{height:42px;padding:0 14px;border:none;background:#fff;color:var(--teal);font-size:17px}
+.seg button.on{background:var(--teal);color:#fff;font-weight:700}
+.tr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 8px;flex:none}
+.tt{font-size:28px;font-weight:700;line-height:1.25}
+.tt.s{font-size:23px}
+.stop{height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--red);background:#fff;color:var(--red);font-size:17px;font-weight:700;white-space:nowrap;flex:none}
+.body{flex:1;overflow:auto;padding:0 16px 20px;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+.ft{display:flex;gap:10px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #E1E6E8;flex:none}
+.bt{flex:1;height:60px;border-radius:14px;font-size:20px;border:1px solid var(--bd);background:#fff;color:var(--ink)}
+.bt.pri{border:none;background:var(--teal);color:#fff;font-weight:700}
+.bt.red{border:none;background:var(--red);color:#fff;font-weight:700}
+.bt:disabled{color:#9AA6AB}
+.ref{background:var(--bg2);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.ref .k{font-size:20px;font-weight:700;color:var(--navy)}
+.ref .v{font-size:21px;line-height:1.6;white-space:pre-wrap}
+.ref .none{font-size:18px;color:var(--mut)}
+.gh{font-size:16px;font-weight:700;color:var(--teal);padding-bottom:4px}
+.guide{display:flex;flex-direction:column}
+.guide.em{border:2px solid var(--teal);border-radius:14px;padding:12px 16px}
+.gi{display:flex;align-items:center;gap:14px;min-height:58px;border-bottom:1px solid var(--line)}
+.gi:last-child{border-bottom:none}
+.num{width:32px;height:32px;border-radius:16px;background:var(--teal-l);color:var(--teal);font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.em .num{background:var(--teal);color:#fff}
+.gl{flex:1;display:flex;flex-direction:column;gap:2px}
+.gl b{font-size:23px}
+.gl span{font-size:17px;color:var(--mut)}
+.gl span.must{color:var(--red);font-weight:500}
+.pv{font-size:20px}
+.tag{font-size:14px;border-radius:6px;padding:2px 8px;flex:none}
+.tag.sys{color:var(--navy);background:var(--tagb)}
+.tag.last{color:var(--org);background:#FFF3E0}
+.kv{display:flex;align-items:center;gap:12px;min-height:60px;border-bottom:1px solid var(--line)}
+.kv .l{width:104px;font-size:22px;color:var(--ink2);flex:none}
+.kv .r{flex:1;font-size:24px;font-weight:700}
+.kv .r.empty{color:#9AA6AB;font-weight:400;font-size:20px}
+.tap{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.tap .l{font-size:22px;color:var(--ink2)}
+.grid{display:grid;gap:8px}
+.ch{min-height:54px;border-radius:12px;font-size:20px;padding:0 4px;background:#fff;color:var(--ink);border:1px solid var(--bd)}
+.ch.on{background:var(--teal);color:#fff;border:2px solid var(--teal);font-weight:700}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.wrap .ch{padding:0 16px}
+.hint{font-size:18px;color:var(--org);background:#FFF3E0;border-radius:10px;padding:8px 12px}
+.bodyx{background:var(--org-bg);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.bodyx .h{font-size:16px;font-weight:700;color:var(--org)}
+.bodyx .big{font-size:21px;font-weight:700;line-height:1.5}
+.chip{font-size:21px;font-weight:700;background:#fff;border:1px solid var(--org-bd);border-radius:10px;padding:8px 14px}
+.bodyx .d{font-size:16px;color:var(--mut);line-height:1.5}
+.sec{font-size:24px;font-weight:700;color:#fff;background:var(--navy);border-radius:10px;padding:8px 14px}
+.fold{background:var(--bg2);border-radius:12px}
+.fold>button{width:100%;min-height:54px;border:none;background:transparent;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:20px;font-weight:700;color:var(--navy);text-align:left}
+.fold>button em{font-style:normal;font-size:16px;color:var(--teal)}
+.fold .v{padding:0 14px 14px;font-size:20px;line-height:1.6;white-space:pre-wrap}
+.h2{font-size:24px;font-weight:700}
+.sub{font-size:16px;color:var(--mut);line-height:1.5}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:16px;color:var(--mut)}
+.field select,.field input{height:52px;border:1px solid var(--bd);border-radius:12px;padding:0 12px;font-size:19px;color:var(--ink);background:#fff}
+.meter{display:flex;align-items:center;gap:10px;font-size:16px}
+.meter span{width:56px}
+.meter div{flex:1;height:10px;background:#E6EBED;border-radius:5px;overflow:hidden}
+.meter i{display:block;height:10px;width:0;background:var(--teal);transition:width .08s}
+.meter.p i{background:#C2185B}
+.big-rec{height:64px;border-radius:16px;border:none;background:var(--red);color:#fff;font-size:21px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.big-rec:disabled{background:#E3A7A7}
+.err{color:var(--red);background:#FDECEB;border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.6;white-space:pre-wrap}
+.ok{color:#1E7A46;font-weight:700}
+.mask{position:fixed;inset:0;background:rgba(15,25,30,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.mask.show{display:flex}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.sheet .q{font-size:24px;font-weight:700}
+.steps{display:flex;flex-direction:column}
+.steps div{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--line);font-size:18px}
+.steps div:last-child{border-bottom:none}
+.spin{width:22px;height:22px;border:3px solid #ddd;border-top-color:var(--teal);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.dot{width:22px;height:22px;border-radius:11px;flex:none}
+.dot.done{background:#1E7A46}.dot.todo{border:2px solid var(--bd)}
+.next{background:var(--teal-l);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.next b{font-size:20px;line-height:1.6}
+.warnbar{background:#FDECEB;color:var(--red);font-size:16px;font-weight:700;padding:8px 14px;text-align:center}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<div class="mask" id="mEnd"><div class="sheet">
+  <div class="q">確定結束錄音？</div>
+  <div class="sub">結束後會直接上傳。沒翻到的頁面，點選欄位會用預設值，回桌機確認時再看。</div>
+  <div style="display:flex;gap:10px">
+    <button class="bt" id="endNo">繼續錄音</button>
+    <button class="bt red" id="endYes">結束並上傳</button>
+  </div>
+</div></div>
+
+<script>
+// ============================================================
+// 入院評估 AI 語音輔助：手機錄音端
+// 錄音只限模擬病人。設定（Apps Script 網址、通行碼）只存在這支手機的瀏覽器。
+// ============================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('aim.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('aim.'+k, JSON.stringify(v)); }catch(e){} }
+};
+
+// ---------- 模擬個案（正式上線由掃描病人手圈、HIS 帶入） ----------
+const rocDay = off => { const d = new Date(Date.now()+off*864e5); return `${d.getFullYear()-1911}/${d.getMonth()+1}/${d.getDate()}`; };
+const CASES = [
+ {id:'S04', name:'S04 肺炎（急診入院）', place:'急診',
+  ed:`${rocDay(-1)} 主訴發燒兩天、咳嗽有黃痰、活動後喘，至本院急診。\n急診 T:38.6℃、SpO2:91%，予氧氣鼻導管2L/min使用。\n胸部X光：右下肺浸潤。\n抽血：WBC 15800/uL、hsCRP:12.3mg/dL、Creatinine 1.4mg/dL。\n血液培養兩套、痰液培養一套。\n急診用藥：Ceftriaxone 2g IVA QD、Acetaminophen 500mg 1# PO Q6H PRN。\n醫師建議入院治療。`,
+  dc:'民國115年3月，心衰竭，住院治療。',
+  ph:'1.(年份不詳)高血壓，規則服藥。\n2.民國105年，糖尿病，規則服藥。\n3.民國112年，心衰竭，門診追蹤。',
+  last:{date:'115/03', marital:'已婚', edu:'中學', lang:'國語、台語', job:'無', religion:'民間信仰', living:'居家'}},
+ {id:'S05', name:'S05 大腸鏡（排程入院）', place:'門診', ed:null,
+  dc:'民國113年6月，大腸息肉，入院行大腸鏡息肉切除術。',
+  ph:'1.(年份不詳)高血壓，規則服藥。\n2.民國110年，痔瘡，手術治療。',
+  last:{date:'113/06', marital:'已婚', edu:'大專以上', lang:'國語', job:'商', religion:'無', living:'居家'}},
+ {id:'S06', name:'S06 心導管（排程・首次來院）', place:'門診', ed:null, dc:null, ph:null, last:null},
+ {id:'S07', name:'S07 卵巢癌腹腔鏡（排程入院）', place:'門診', ed:null,
+  dc:'民國115年8月，右側卵巢腫瘤，入院行腹腔鏡右側卵巢輸卵管切除術。',
+  ph:'1.年份不詳，人工流產一次。\n2.民國113年，高血壓，規則服藥。',
+  last:{date:'115/08', marital:'已婚', edu:'大專以上', lang:'國語、台語', job:'家管', religion:'佛教', living:'居家'}},
+ {id:'S08', name:'S08 下腹痛（急診入院・婦科）', place:'急診',
+  ed:`${rocDay(-1)} 下腹痛三天，至本院急診求治，行腹部及陰道超音波：骨盆腔積液，懷疑黃體囊破裂。\n抽血：hsCRP:6.7mg/dL、Hb 10.2g/dL、CA-125 78.5U/mL。\n子宮頸細菌培養檢體一套。\n急診用藥：Tranexamic acid 2AMP IVA Q8H、Flomoxef 1000MG IVA Q8H。\n預計明日行Exploratory Laparoscopic Surgery手術，醫師建議入院續治療。`,
+  dc:null, ph:'1.民國110年，剖腹產。', last:null},
+ {id:'OB', name:'產科剖腹產（首次來院）', place:'門診', ed:null, dc:null, ph:null, last:null},
+ {id:'NONE', name:'不使用 HIS 資料', place:'', ed:null, dc:null, ph:null, last:null}
+];
+const caseOf = id => CASES.find(c => c.id === id) || CASES[0];
+// 送給 AI 的 HIS 參考文字（與桌機版格式相同）
+function hisText(c){
+  return [['ed','本次急診轉入摘要'],['dc','上次出院原因'],['ph','上次過去病史']]
+    .filter(([k]) => c[k]).map(([k,t]) => `【${t}】\n${c[k]}`).join('\n\n');
+}
+
+// ---------- 點選欄位（不經 AI，直接帶入入院評估） ----------
+const SELF = ['完全依賴','部分依賴','支持性衛教'];
+const TAP = {
+  admit_way:{label:'入院方式', options:['走路','輪椅','推床','抱入'], def:'走路', cols:4},
+  air_special:{label:'特殊狀況（空氣）', options:['無','有'], def:'無', cols:2},
+  wound:{label:'傷口', options:['無','有'], def:'無', cols:2, hint:'部位與狀況請說出來（寫入第一筆護理紀錄）'},
+  drain:{label:'引流', options:['無','有'], def:'無', cols:2, hint:'種類與部位請說出來（寫入第一筆護理紀錄）'},
+  eat_way:{label:'進食方式', options:['由口進食','鼻胃管灌食','造瘻口灌食','鼻腸管灌食','全靜脈注射'], def:'由口進食', cols:2},
+  urine_way:{label:'小便方式', options:['正常','導尿管','人工造口'], def:'正常', cols:3},
+  stool_way:{label:'大便方式', options:['正常','人工肛門'], def:'正常', cols:2},
+  adl_eat:{label:'進食', options:SELF, def:'支持性衛教', cols:3},
+  adl_dress:{label:'穿衣修飾', options:SELF, def:'支持性衛教', cols:3},
+  adl_bath:{label:'沐浴如廁', options:SELF, def:'支持性衛教', cols:3},
+  adl_bed:{label:'床上活動', options:SELF, def:'支持性衛教', cols:3},
+  adl_general:{label:'一般活動', options:SELF, def:'支持性衛教', cols:3}
+};
+const AIR_ITEMS = ['氣切','氣管插管','呼吸輔助器','全喉切除','氧氣治療'];
+const ADL = ['adl_eat','adl_dress','adl_bath','adl_bed','adl_general'];
+
+// ---------- 狀態 ----------
+let CONN = { url: LS.get('url', (window.APP_CONFIG||{}).API_URL || ''), pass: LS.get('pass','') };
+let ST = null;           // 這一次錄音的所有狀態
+let VIEW = 'setup';      // setup | start | rec | upload | done
+function newSession(){
+  const v = {}; Object.keys(TAP).forEach(k => v[k] = TAP[k].def);
+  ST = { caseId: LS.get('caseId','S04'), nurse: LS.get('nurse',''), mode: LS.get('mode','page'), page: 0,
+    tap: v, airItems: [], touched: {}, pageLog: [], adlOpen: false, refOpen: {},
+    startedAt: null, endedAt: null, recSec: 0, channels: null, jobId: null };
+}
+
+// ---------- 頁面內容 ----------
+const g = (t, sub, cls, last) => ({t, sub, cls, last});   // last＝上次住院的結果
+function pages(){
+  const c = caseOf(ST.caseId), L = c.last || {};
+  return [
+   {key:'basic', title:'基本資料', render: () =>
+     kv('國籍', c.place ? '台灣' : '', 'sys') + kv('入院地點', c.place, 'sys') + tapBlock('admit_way') +
+     kv('婚姻狀況', L.marital, 'last') + kv('教育程度', L.edu, 'last') + kv('語言', L.lang, 'last') + kv('職業', L.job, 'last') +
+     (c.last ? `<div class="sub">「上次」＝上次住院（${esc(L.date)}）填寫的結果，請跟病人確認</div>` : '<div class="sub">沒有上次住院資料，請逐項詢問</div>')},
+   {key:'onset', title:'此次發病經過', render: () =>
+     refBox([['急診轉入摘要', c.ed, '無急診轉入紀錄']]) +
+     guide('發病經過指引', [g('主要症狀'), g('何時開始'), g('加重／緩解的情況'), g('伴隨症狀'), g('在哪就醫、做過什麼檢查'), g('醫師建議入院做什麼')])},
+   {key:'history', title:'過去病史', render: () =>
+     refBox([[`上次過去病史${L.date?`（${L.date}）`:''}`, c.ph, '無上次住院資料'], [`上次出院原因${L.date?`（${L.date}）`:''}`, c.dc, '無上次住院資料']]) +
+     guide('過去病史指引', [g('慢性病'), g('住院'), g('開刀'), g('重大檢查或治療'), g('各在哪一年')].concat(c.ph ? [g('上次之後有無新增')] : []))},
+   {key:'air', title:'空氣', render: () =>
+     tapBlock('air_special') + guide('空氣指引', [g('咳嗽')]) + bodyx('身體評估', '正常不用說，異常請說出來', ['呼吸型態','胸廓對稱性','呼吸音'], '沒說的欄位，系統維持預設「正常」')},
+   {key:'fluid', title:'水份', render: () =>
+     tapBlock('wound') + tapBlock('drain') + bodyx('身體評估', '正常不用說，異常請說出來', ['膚色','皮膚完整性','皮膚黏膜飽滿度'], '沒說的欄位，系統維持預設「正常」')},
+   {key:'food', title:'食物攝取／排泄', small:true, render: () =>
+     `<div class="sec">食物攝取</div>` + tapBlock('eat_way') + guide('食物攝取指引', [g('食慾、吞嚥'), g('食物禁忌')]) +
+     `<div class="sec">排泄功能</div>` + tapBlock('urine_way') + tapBlock('stool_way') + guide('排泄功能指引', [g('小便狀況'), g('大便狀況')]) +
+     bodyx('身體評估', '有才說，沒說視為無', ['其他體液'], '')},
+   {key:'activity', title:'活動休息', render: () =>
+     guide('睡眠指引', [g('睡眠型態', '有無失眠、是否服藥助睡'), g('每天約睡幾小時', '必填，沒有預設值', 'must')], true) +
+     bodyx('身體評估', '正常不用說，異常請說出來', ['四肢','可動性','活動意願'], '沒說的欄位，系統維持預設「正常／主動」')},
+   {key:'social', title:'社會互動', render: () =>
+     guide('社會互動指引', [g('宗教信仰', null, null, L.religion), g('居住狀況', null, null, L.living)], true) +
+     bodyx('身體評估', '正常不用說，異常請說出來', ['人際互動'], '沒說的話，系統維持預設「友善」')},
+   {key:'prevent', title:'預防健康危害／潛能發展', small:true, render: () =>
+     `<div style="font-size:22px;font-weight:700;line-height:1.5;color:var(--org)">這頁都是身體評估：<br>正常不用說，異常請說出來</div>` +
+     `<div class="sec">預防健康危害</div>` + bodyx('', '', ['意識（GCS）','視力','聽力','特殊情況','影響因素'], '沒說的欄位維持預設「清醒、GCS E4V5M6、清晰、無」') +
+     `<div class="sec">潛能發展</div>` + bodyx('', '', ['能力限制','身體意象紊亂','調適狀況'], '沒說的欄位維持預設「無、無、適應」')},
+   {key:'meds', title:'用藥史／遵循醫療', small:true, render: () =>
+     `<div class="sec">用藥史</div>` + guide('用藥史指引', [g('長期用藥'), g('習慣性用物')]) +
+     `<div class="sec">遵循醫療</div>` + guide('遵循醫療指引', [g('態度', '配合健康指導、規則用藥、定期返診'), g('能力', '能自行執行，或需要協助')])},
+   {key:'selfcare', title:'自我照顧能力', render: () =>
+     `<div><div style="font-size:22px;font-weight:700">日常生活自我照顧能力</div><div class="sub">已先選好「支持性衛教」，不同的再點</div></div>` +
+     ADL.map(tapBlock).join('') +
+     guide('自我照顧能力指引', [g('主要照顧者')], true) +
+     bodyx('有預設值', '正常不用說，異常請說出來', ['照顧者對疾病','照顧者能力','經濟能力'], '沒說的欄位維持預設「完全瞭解、佳、自行負擔」')}
+  ];
+}
+// 參考資料區塊
+function refBox(list){
+  return `<div class="ref">${list.map(([k, v, none]) => `<div style="display:flex;flex-direction:column;gap:4px"><div class="k">${esc(k)}</div>${v ? `<div class="v">${esc(v)}</div>` : `<div class="none">${esc(none)}</div>`}</div>`).join('')}</div>`;
+}
+function kv(label, value, src){
+  return `<div class="kv"><div class="l">${esc(label)}</div><div class="r ${value?'':'empty'}">${value ? esc(value) : '—'}</div>${value ? `<div class="tag ${src}">${src==='sys'?'系統':'上次'}</div>` : ''}</div>`;
+}
+function guide(title, items, em){
+  return `<div class="guide ${em?'em':''}"><div class="gh">${esc(title)}</div>${items.map((it, i) =>
+    `<div class="gi"><div class="num">${i+1}</div><div class="gl"><b>${esc(it.t)}</b>${it.sub ? `<span class="${it.cls||''}">${esc(it.sub)}</span>` : ''}</div>${it.last ? `<div class="pv">${esc(it.last)}</div><div class="tag last">上次</div>` : ''}</div>`).join('')}</div>`;
+}
+function bodyx(h, big, chips, d){
+  return `<div class="bodyx">${h||big ? `<div>${h ? `<div class="h">${esc(h)}</div>` : ''}${big ? `<div class="big">${esc(big)}</div>` : ''}</div>` : ''}<div class="wrap">${chips.map(x => `<div class="chip">${esc(x)}</div>`).join('')}</div>${d ? `<div class="d">${esc(d)}</div>` : ''}</div>`;
+}
+function tapBlock(k){
+  const f = TAP[k], v = ST.tap[k];
+  let extra = '';
+  if(k === 'air_special' && v === '有')
+    extra = `<div class="wrap">${AIR_ITEMS.map(x => `<button class="ch ${ST.airItems.includes(x)?'on':''}" data-air="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+  if(f.hint && v === '有') extra = `<div class="hint">${esc(f.hint)}</div>`;
+  return `<div class="tap"><div class="l">${esc(f.label)}</div><div class="grid" style="grid-template-columns:repeat(${f.cols},minmax(0,1fr))">${
+    f.options.map(o => `<button class="ch ${v===o?'on':''}" data-tap="${k}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>${extra}</div>`;
+}
+
+// ---------- 總覽模式 ----------
+function overview(){
+  const c = caseOf(ST.caseId), L = c.last || {};
+  const refs = [['ed','急診轉入摘要', c.ed, '無急診轉入紀錄'], ['ph',`上次過去病史${L.date?`（${L.date}）`:''}`, c.ph, '無上次住院資料'], ['dc',`上次出院原因${L.date?`（${L.date}）`:''}`, c.dc, '無上次住院資料']];
+  const keys = [['婚姻狀況', L.marital], ['教育程度', L.edu], ['語言', L.lang], ['職業', L.job], ['發病經過'], ['過去病史'], ['睡眠時數'], ['宗教', L.religion], ['長期用藥'], ['主要照顧者']];
+  const changed = ADL.filter(k => ST.tap[k] !== TAP[k].def).length;
+  return `<div style="display:flex;flex-direction:column;gap:8px">${refs.map(([k, t, v, none]) => `<div class="fold"><button data-ref="${k}"><span>${esc(t)}</span><em>${ST.refOpen[k]?'收起':'展開'}</em></button>${ST.refOpen[k] ? `<div class="v">${v ? esc(v) : `<span class="sub">${none}</span>`}</div>` : ''}</div>`).join('')}</div>
+    <div class="guide"><div class="h2" style="padding-bottom:4px">重點要問</div>${keys.map(([t, last], i) =>
+      `<div class="gi" style="min-height:54px"><div class="num" style="background:var(--teal);color:#fff;width:28px;height:28px;font-size:15px">${i+1}</div><div class="gl"><b style="font-size:22px">${t}</b></div>${last ? `<div class="pv">${esc(last)}</div><div class="tag last">上次</div>` : ''}</div>`).join('')}</div>
+    <div style="display:flex;flex-direction:column;gap:12px"><div><div class="h2">點選欄位</div><div class="sub">已選好預設值，看到不同再改</div></div>
+      ${['admit_way','air_special','wound','drain','eat_way','urine_way','stool_way'].map(tapBlock).join('')}
+      <div class="tap" style="border-bottom:none"><div class="l">日常生活自我照顧能力</div>
+        <button class="ch" id="adlToggle" style="display:flex;justify-content:space-between;align-items:center;padding:0 14px;background:var(--bg2)"><span>${changed ? `已修改 ${changed} 項` : '五項：支持性衛教'}</span><b style="color:var(--teal)">${ST.adlOpen ? '收起' : '展開修改'}</b></button>
+        ${ST.adlOpen ? ADL.map(tapBlock).join('') : ''}</div></div>
+    <div class="bodyx"><div class="big" style="color:var(--org)">其他都是：正常不用說，異常請說出來</div></div>`;
+}
+
+// ---------- 畫面 ----------
+function render(){
+  const a = $('app');
+  if(VIEW === 'setup') return a.innerHTML = setupHTML();
+  if(VIEW === 'start') return a.innerHTML = startHTML();
+  if(VIEW === 'upload' || VIEW === 'done') return a.innerHTML = uploadHTML();
+  const P = pages(), total = P.length, ov = ST.mode === 'overview', p = P[ST.page];
+  const title = ov ? '總覽' : p.title, small = !ov && p.small;
+  a.innerHTML = `${hiddenWarn ? '<div class="warnbar">剛才離開了錄音畫面，錄音可能中斷，請確認計時還在跑</div>' : ''}
+    <div class="hd"><div class="rec ${REC.paused?'paused':''}"><i></i><span id="timer">${fmt(elapsed())}</span>${ov ? '' : `<small>${ST.page+1}／${total}</small>`}</div>
+      <div class="seg"><button data-mode="page" class="${ov?'':'on'}">逐頁</button><button data-mode="overview" class="${ov?'on':''}">總覽</button></div></div>
+    <div class="tr"><div class="tt ${small?'s':''}">${title}</div><button class="stop" data-end>結束錄音</button></div>
+    <div class="body" id="body">${ov ? overview() : p.render()}</div>
+    <div class="ft">${ov ? `<button class="bt" data-pause>${REC.paused?'繼續錄音':'暫停'}</button><button class="bt red" data-end>結束錄音</button>`
+      : `<button class="bt" data-prev ${ST.page===0?'disabled':''}>上一頁</button>${ST.page===total-1 ? '<button class="bt red" data-end>結束錄音</button>' : '<button class="bt pri" data-next>下一頁</button>'}`}</div>`;
+}
+const keepScroll = fn => { const b = $('body'), y = b ? b.scrollTop : 0; fn(); const b2 = $('body'); if(b2) b2.scrollTop = y; };
+
+function setupHTML(){
+  return `<div class="tr"><div class="tt">連線設定</div></div>
+  <div class="body">
+    <div class="sub">設定只存在這支手機的瀏覽器。請向計畫負責人索取網址和通行碼。</div>
+    <label class="field">Apps Script 網址（結尾 /exec）<input id="cUrl" value="${esc(CONN.url)}" placeholder="https://script.google.com/macros/s/……/exec" autocomplete="off"></label>
+    <label class="field">通行碼<input id="cPass" type="password" value="${esc(CONN.pass)}"></label>
+    <div id="cMsg"></div>
+  </div>
+  <div class="ft"><button class="bt" id="cDemo">先不連線看看</button><button class="bt pri" id="cSave">儲存並測試</button></div>`;
+}
+function startHTML(){
+  const ok = !!(CONN.url && CONN.pass);
+  return `<div class="hd"><div style="font-size:16px;font-weight:700;color:var(--mut)">入院評估錄音</div><button class="seg" style="border-color:var(--bd)" id="goSetup"><span style="padding:0 12px;line-height:40px;color:var(--ink);font-size:15px">${ok?'⚙ 連線':'⚠ 未連線'}</span></button></div>
+  <div class="tr"><div class="tt">開始前</div></div>
+  <div class="body">
+    <div class="err" style="background:#FFF3E0;color:var(--org)">只能錄模擬病人，不可錄真實病人。</div>
+    <label class="field">模擬個案（正式上線改為掃病人手圈）<select id="caseSel">${CASES.map(c => `<option value="${c.id}" ${c.id===ST.caseId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+    <label class="field">護理師代號<input id="nurseIn" value="${esc(ST.nurse)}" placeholder="例如 N012" autocomplete="off"></label>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">麥克風測試</b><span id="chInfo" class="sub">${MIC.stream ? '' : '按下方按鈕開始'}</span></div>
+      <div class="sub">請兩人各說一句話，看音量條有沒有動。</div>
+      <div class="meter"><span>左／護</span><div><i id="mL"></i></div></div>
+      <div class="meter p"><span>右／病</span><div><i id="mR"></i></div></div>
+      <label class="field" id="devWrap" style="${MIC.devices.length>1?'':'display:none'}">麥克風<select id="devSel">${MIC.devices.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId===MIC.deviceId?'selected':''}>${esc(d.label||'麥克風')}</option>`).join('')}</select></label>
+      <button class="bt" id="micTest" style="height:52px;font-size:18px">${MIC.stream ? '重新測試' : '測試麥克風'}</button>
+    </div>
+    <div class="field">問診畫面<div class="seg" style="width:100%"><button style="flex:1" data-pmode="page" class="${ST.mode==='page'?'on':''}">逐頁（新人）</button><button style="flex:1" data-pmode="overview" class="${ST.mode==='overview'?'on':''}">總覽（資深）</button></div></div>
+    <div id="startErr"></div>
+  </div>
+  <div class="ft"><button class="big-rec" id="startBtn"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#fff"/></svg>開始錄音</button></div>`;
+}
+function uploadHTML(){
+  const u = UP;
+  const row = (state, text) => `<div><span class="${state==='doing'?'spin':'dot '+state}"></span>${text}</div>`;
+  return `<div class="hd"><div style="font-size:16px;color:var(--mut)">${esc(caseOf(ST.caseId).name)}｜錄音 ${fmt(ST.recSec*1000)}</div></div>
+  <div class="tr"><div class="tt">${VIEW==='done' ? '錄音已上傳' : '上傳中'}</div></div>
+  <div class="body">
+    <div class="card steps">${row(u.saved?'done':'doing', '錄音存在手機（暫存）')}${row(u.sent?'done':(u.err?'todo':'doing'), '上傳到伺服器' + (u.pct!=null && !u.sent ? `（${u.pct}%）` : ''))}${row(u.sent?'done':'todo', '排進處理佇列')}</div>
+    ${u.err ? `<div class="err">${esc(u.err)}</div>` : ''}
+    ${VIEW==='done' ? `<div class="next"><div class="gh">下一步</div><b>回到桌機，開啟入院評估，按「帶入手機錄音」</b><div class="sub">AI 大約需要 5 分鐘處理，可以先去做別的事。桌機打開時若還在處理，會顯示進度。</div></div>
+      <div class="sub">${u.demo ? '（未連線：這次錄音沒有上傳，只是走一遍流程）' : '手機上的錄音暫存已清除。'}</div>` : ''}
+  </div>
+  <div class="ft">${VIEW==='done' ? '<button class="bt pri" id="again">下一位病人</button>'
+    : u.err ? '<button class="bt" id="dl">下載音檔保存</button><button class="bt pri" id="retry">重新上傳</button>' : ''}</div>`;
+}
+
+// ---------- 事件 ----------
+$('app').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if(!t) return;
+  const d = t.dataset;
+  if(d.tap){ ST.tap[d.tap] = d.v; ST.touched[d.tap] = true; if(d.tap==='air_special' && d.v==='無') ST.airItems = []; return keepScroll(render); }
+  if(d.air){ const i = ST.airItems.indexOf(d.air); i<0 ? ST.airItems.push(d.air) : ST.airItems.splice(i,1); ST.touched.air_special = true; return keepScroll(render); }
+  if(d.ref){ ST.refOpen[d.ref] = !ST.refOpen[d.ref]; return keepScroll(render); }
+  if(t.id === 'adlToggle'){ ST.adlOpen = !ST.adlOpen; return keepScroll(render); }
+  if(d.mode){ if(d.mode !== ST.mode){ ST.mode = d.mode; LS.set('mode', d.mode); logPage(); render(); $('body').scrollTop = 0; } return; }
+  if(d.pmode){ ST.mode = d.pmode; LS.set('mode', d.pmode); return render(); }
+  if(d.prev !== undefined){ if(ST.page>0){ ST.page--; logPage(); render(); } return; }
+  if(d.next !== undefined){ ST.page++; logPage(); render(); return; }
+  if(d.pause !== undefined) return togglePause();
+  if(d.end !== undefined) return $('mEnd').classList.add('show');
+  if(t.id === 'goSetup'){ stopMic(); VIEW = 'setup'; return render(); }
+  if(t.id === 'cDemo'){ VIEW = 'start'; return render(); }
+  if(t.id === 'cSave') return saveConn();
+  if(t.id === 'micTest') return startMic();
+  if(t.id === 'startBtn') return startRec();
+  if(t.id === 'retry') return upload();
+  if(t.id === 'dl') return downloadBlob();
+  if(t.id === 'again'){ newSession(); VIEW = 'start'; return render(); }
+});
+$('app').addEventListener('change', e => {
+  if(e.target.id === 'caseSel'){ ST.caseId = e.target.value; LS.set('caseId', ST.caseId); }
+  if(e.target.id === 'devSel'){ MIC.deviceId = e.target.value; startMic(); }
+});
+$('app').addEventListener('input', e => { if(e.target.id === 'nurseIn'){ ST.nurse = e.target.value.trim(); LS.set('nurse', ST.nurse); } });
+$('endNo').onclick = () => $('mEnd').classList.remove('show');
+$('endYes').onclick = () => { $('mEnd').classList.remove('show'); stopRec(); };
+
+function logPage(){
+  if(!REC.mr) return;
+  ST.pageLog.push({ t: Math.round(elapsed()/1000), view: ST.mode === 'overview' ? 'overview' : pages()[ST.page].key });
+}
+
+// ---------- 連線 ----------
+async function api(action, payload, onProgress){
+  if(!CONN.url || !CONN.pass) throw new Error('尚未設定連線');
+  const body = JSON.stringify({ action, args: [payload], pass: CONN.pass });
+  // 用 XHR 才看得到上傳進度；Content-Type 用 text/plain 避免跨網域預檢
+  return new Promise((ok, bad) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', CONN.url);
+    x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+    x.timeout = 300000;
+    if(onProgress) x.upload.onprogress = ev => { if(ev.lengthComputable) onProgress(Math.round(ev.loaded/ev.total*100)); };
+    x.onload = () => { let j; try{ j = JSON.parse(x.responseText); }catch(e){ return bad(new Error('Apps Script 回應格式不正確，請確認網址結尾是 /exec')); }
+      j.ok ? ok(j.result) : bad(new Error(j.error || '連線失敗')); };
+    x.onerror = () => bad(new Error('無法連到 Apps Script，請確認網路和網址'));
+    x.ontimeout = () => bad(new Error('上傳逾時，請確認網路後重新上傳'));
+    x.send(body);
+  });
+}
+async function saveConn(){
+  CONN = { url: $('cUrl').value.trim(), pass: $('cPass').value.normalize('NFKC').trim() };
+  LS.set('url', CONN.url); LS.set('pass', CONN.pass);
+  $('cMsg').innerHTML = '<div class="sub">測試中…</div>';
+  try{ const h = await api('mHealth', {}); $('cMsg').innerHTML = `<div class="ok">✔ 連線成功${h && h.queue!=null ? `（佇列中 ${h.queue} 筆）` : ''}</div>`; setTimeout(() => { VIEW = 'start'; render(); }, 700); }
+  catch(e){ $('cMsg').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+
+// ---------- 麥克風測試 ----------
+const MIC = { stream:null, ctx:null, raf:null, devices:[], deviceId: LS.get('deviceId','') };
+function audioConstraints(){
+  // 關掉瀏覽器的降噪、回音消除、自動增益：避免病人那一軌被當成雜音壓掉；要求雙聲道以保留分軌
+  const a = { channelCount:{ ideal:2 }, echoCancellation:false, noiseSuppression:false, autoGainControl:false };
+  if(MIC.deviceId) a.deviceId = { exact: MIC.deviceId };
+  return { audio: a };
+}
+async function getStream(){
+  try{ return await navigator.mediaDevices.getUserMedia(audioConstraints()); }
+  catch(e){ if(MIC.deviceId){ MIC.deviceId = ''; return await navigator.mediaDevices.getUserMedia(audioConstraints()); } throw e; }
+}
+async function startMic(){
+  stopMic();
+  if(/Line\//i.test(navigator.userAgent)){ $('startErr').innerHTML = '<div class="err">LINE 內建瀏覽器無法使用麥克風。請按右上角選單「用預設瀏覽器開啟」，改用 Chrome。</div>'; return; }
+  try{
+    MIC.stream = await getStream();
+    const tr = MIC.stream.getAudioTracks()[0], s = tr.getSettings ? tr.getSettings() : {};
+    MIC.deviceId = s.deviceId || MIC.deviceId; LS.set('deviceId', MIC.deviceId);
+    try{ MIC.devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); }catch(e){}
+    render();
+    meterLoop(MIC.stream, 'mL', 'mR', ch => { const el = $('chInfo'); if(el) el.innerHTML = ch >= 2 ? '<span class="ok">雙聲道</span>' : '單聲道'; });
+  }catch(e){
+    $('startErr').innerHTML = `<div class="err">無法使用麥克風：${esc(e.message||e)}\n請允許 Chrome 使用麥克風（網址列左邊的鎖頭 → 權限）。</div>`;
+  }
+}
+function stopMic(){ cancelAnimationFrame(MIC.raf); if(MIC.ctx) MIC.ctx.close().catch(()=>{}); MIC.ctx = null; if(MIC.stream && !REC.mr) MIC.stream.getTracks().forEach(t => t.stop()); if(!REC.mr) MIC.stream = null; }
+function meterLoop(stream, idL, idR, onCh){
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(); MIC.ctx = ctx;
+  const src = ctx.createMediaStreamSource(stream), n = src.channelCount || 1;
+  const sp = ctx.createChannelSplitter(2), aL = ctx.createAnalyser(), aR = ctx.createAnalyser();
+  aL.fftSize = aR.fftSize = 512; src.connect(sp); sp.connect(aL, 0); sp.connect(aR, n >= 2 ? 1 : 0);
+  const bL = new Uint8Array(512), bR = new Uint8Array(512);
+  const peak = b => { let m = 0; for(const x of b) m = Math.max(m, Math.abs(x-128)); return Math.min(100, m/1.1); };
+  if(onCh) onCh(n);
+  const loop = () => { aL.getByteTimeDomainData(bL); aR.getByteTimeDomainData(bR);
+    const L = $(idL), R = $(idR); if(L) L.style.width = peak(bL)+'%'; if(R) R.style.width = peak(bR)+'%';
+    MIC.raf = requestAnimationFrame(loop); };
+  loop();
+}
+
+// ---------- 錄音 ----------
+const REC = { mr:null, chunks:[], t0:0, acc:0, paused:false, tick:null, wake:null, blob:null, mime:'' };
+const elapsed = () => REC.acc + (REC.paused || !REC.t0 ? 0 : Date.now() - REC.t0);
+function fmt(ms){ const s = Math.floor(ms/1000); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+async function startRec(){
+  if(!ST.nurse){ $('startErr').innerHTML = '<div class="err">請先填護理師代號</div>'; $('nurseIn').focus(); return; }
+  try{ if(!MIC.stream) MIC.stream = await getStream(); }
+  catch(e){ $('startErr').innerHTML = `<div class="err">無法使用麥克風：${esc(e.message||e)}</div>`; return; }
+  cancelAnimationFrame(MIC.raf); if(MIC.ctx){ MIC.ctx.close().catch(()=>{}); MIC.ctx = null; }
+  const tr = MIC.stream.getAudioTracks()[0], s = tr.getSettings ? tr.getSettings() : {};
+  ST.channels = s.channelCount || null; ST.micLabel = tr.label || '';
+  const mt = ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  REC.mime = mt; REC.chunks = [];
+  REC.mr = new MediaRecorder(MIC.stream, mt ? { mimeType: mt, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 });
+  REC.mr.ondataavailable = ev => { if(ev.data.size){ REC.chunks.push(ev.data); } };
+  REC.mr.start(1000);
+  REC.acc = 0; REC.t0 = Date.now(); REC.paused = false;
+  ST.startedAt = new Date().toISOString(); ST.page = 0; ST.pageLog = [];
+  VIEW = 'rec'; logPage(); render();
+  REC.tick = setInterval(() => { const el = $('timer'); if(el) el.textContent = fmt(elapsed()); }, 500);
+  REC.backup = setInterval(backupChunks, 15000);
+  wakeLock();
+}
+function togglePause(){
+  if(!REC.mr) return;
+  if(!REC.paused){ REC.mr.pause(); REC.acc += Date.now() - REC.t0; REC.paused = true; }
+  else { REC.mr.resume(); REC.t0 = Date.now(); REC.paused = false; }
+  keepScroll(render);
+}
+function stopRec(){
+  if(!REC.mr) return;
+  ST.recSec = Math.round(elapsed()/1000); ST.endedAt = new Date().toISOString();
+  ST.pageLog.push({ t: ST.recSec, view: 'end' });
+  clearInterval(REC.tick); clearInterval(REC.backup);
+  const mr = REC.mr;
+  mr.onstop = async () => {
+    REC.blob = new Blob(REC.chunks, { type: (mr.mimeType || REC.mime || 'audio/webm').split(';')[0] });
+    REC.mr = null; if(MIC.stream){ MIC.stream.getTracks().forEach(t => t.stop()); MIC.stream = null; }
+    releaseWake();
+    await idbPut('pending', { blob: REC.blob, meta: buildMeta(), saved: Date.now() });
+    UP = { saved:true, sent:false, err:null, pct:0 };
+    VIEW = 'upload'; render(); upload();
+  };
+  try{ mr.stop(); }catch(e){ mr.onstop(); }
+}
+function buildMeta(){
+  const c = caseOf(ST.caseId);
+  const tap = Object.assign({}, ST.tap);
+  if(tap.air_special === '有') tap.air_special_items = ST.airItems.slice();
+  return {
+    case_id: ST.caseId, case_name: c.name, nurse_id: ST.nurse, mode_final: ST.mode,
+    started_at: ST.startedAt, ended_at: ST.endedAt, record_seconds: ST.recSec,
+    page_log: ST.pageLog, pages_seen: [...new Set(ST.pageLog.map(x => x.view))].filter(v => v !== 'end'),
+    phone_values: tap, phone_touched: Object.keys(ST.touched),
+    his_text: hisText(c), his_last: c.last, admit_place: c.place || null,
+    channels: ST.channels, mic_label: ST.micLabel, ua: navigator.userAgent
+  };
+}
+
+// 錄音中途離開畫面的提醒
+let hiddenWarn = false, hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if(!REC.mr) return;
+  if(document.hidden){ hiddenAt = Date.now(); }
+  else { if(Date.now() - hiddenAt > 1500){ hiddenWarn = true; ST.hiddenEvents = (ST.hiddenEvents||0) + 1; keepScroll(render); setTimeout(() => { hiddenWarn = false; if(VIEW==='rec') keepScroll(render); }, 8000); } wakeLock(); }
+});
+async function wakeLock(){ try{ if('wakeLock' in navigator) REC.wake = await navigator.wakeLock.request('screen'); }catch(e){} }
+function releaseWake(){ try{ if(REC.wake) REC.wake.release(); }catch(e){} REC.wake = null; }
+window.addEventListener('beforeunload', e => { if(REC.mr || (VIEW==='upload' && !UP.sent)){ e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- 暫存（IndexedDB）：錄到一半當掉、上傳失敗時還救得回來 ----------
+function idb(){ return new Promise((ok, bad) => { const r = indexedDB.open('aim', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); }); }
+async function idbPut(k, v){ try{ const db = await idb(); await new Promise((ok, bad) => { const t = db.transaction('kv','readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = () => bad(t.error); }); }catch(e){} }
+async function idbGet(k){ try{ const db = await idb(); return await new Promise(ok => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); }catch(e){ return null; } }
+async function idbDel(k){ try{ const db = await idb(); await new Promise(ok => { const t = db.transaction('kv','readwrite'); t.objectStore('kv').delete(k); t.oncomplete = ok; t.onerror = ok; }); }catch(e){} }
+function backupChunks(){ if(REC.chunks.length) idbPut('partial', { blob: new Blob(REC.chunks, { type: (REC.mime||'audio/webm').split(';')[0] }), meta: buildMeta(), saved: Date.now() }); }
+
+// ---------- 上傳 ----------
+let UP = { saved:false, sent:false, err:null, pct:null };
+const toB64 = blob => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = bad; r.readAsDataURL(blob); });
+async function upload(){
+  const p = await idbGet('pending') || { blob: REC.blob, meta: buildMeta() };
+  REC.blob = p.blob;
+  if(!CONN.url || !CONN.pass){ UP = { saved:true, sent:true, demo:true }; await idbDel('pending'); await idbDel('partial'); VIEW = 'done'; return render(); }
+  if(p.blob.size > 24*1024*1024){ UP.err = '錄音檔超過 24MB，超過語音轉寫的上限。請按「下載音檔保存」，再聯絡計畫負責人。'; return render(); }
+  UP.err = null; UP.pct = 0; render();
+  try{
+    const ext = /mp4/.test(p.blob.type) ? 'm4a' : 'webm';
+    const res = await api('mSubmit', { audio: await toB64(p.blob), mime: p.blob.type || 'audio/webm', fname: `${p.meta.case_id}_${Date.now()}.${ext}`, meta: Object.assign({}, p.meta, { uploaded_at: new Date().toISOString(), hidden_events: ST.hiddenEvents || 0 }) },
+      pct => { UP.pct = pct; const el = document.querySelector('.steps div:nth-child(2)'); if(el) el.lastChild.textContent = `上傳到伺服器（${pct}%）`; });
+    ST.jobId = res && res.job_id;
+    UP.sent = true; await idbDel('pending'); await idbDel('partial');
+    VIEW = 'done'; render();
+  }catch(e){ UP.err = '上傳失敗：' + e.message + '\n錄音還存在手機裡，可以按「重新上傳」。'; render(); }
+}
+function downloadBlob(){
+  if(!REC.blob) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(REC.blob);
+  a.download = `入院評估錄音_${ST.caseId}_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'')}.${/mp4/.test(REC.blob.type)?'m4a':'webm'}`; a.click();
+}
+
+// ---------- 啟動 ----------
+(async function init(){
+  newSession();
+  const pend = await idbGet('pending') || await idbGet('partial');
+  if(pend && pend.blob && pend.blob.size){
+    // 上次有沒上傳完的錄音
+    REC.blob = pend.blob; ST.caseId = pend.meta.case_id; ST.nurse = pend.meta.nurse_id; ST.recSec = pend.meta.record_seconds || 0;
+    if(!(await idbGet('pending'))) await idbPut('pending', pend);
+    UP = { saved:true, sent:false, err:'上次有一段錄音還沒上傳成功（' + new Date(pend.saved).toLocaleString() + '）。', pct:null };
+    VIEW = 'upload'; return render();
+  }
+  VIEW = (CONN.url && CONN.pass) ? 'start' : 'setup';
+  render();
+})();
+</script>
+</body>
+</html>
