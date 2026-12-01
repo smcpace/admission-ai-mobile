@@ -325,7 +325,7 @@ function uploadHTML(){
   return `<div class="hd"><div style="font-size:16px;color:var(--mut)">${esc(caseOf(ST.caseId).name)}｜錄音 ${fmt(ST.recSec*1000)}</div></div>
   <div class="tr"><div class="tt">${VIEW==='done' ? '錄音已上傳' : '上傳中'}</div></div>
   <div class="body">
-    <div class="card steps">${row(u.saved?'done':'doing', '錄音存在手機（暫存）')}${row(u.sent?'done':(u.err?'todo':'doing'), '上傳到伺服器' + (u.pct!=null && !u.sent ? `（${u.pct}%）` : ''))}${row(u.sent?'done':'todo', '排進處理佇列')}</div>
+    <div class="card steps">${row(u.saved?'done':'doing', '錄音存在手機（暫存）')}${row(u.sent?'done':(u.err?'todo':'doing'), '上傳到伺服器')}${row(u.sent?'done':'todo', '排進處理佇列')}</div>
     ${u.err ? `<div class="err">${esc(u.err)}</div>` : ''}
     ${VIEW==='done' ? `<div class="next"><div class="gh">下一步</div><b>回到桌機，開啟入院評估，按「帶入手機錄音」</b><div class="sub">AI 大約需要 5 分鐘處理，可以先去做別的事。桌機打開時若還在處理，會顯示進度。</div></div>
       <div class="sub">${u.demo ? '（未連線：這次錄音沒有上傳，只是走一遍流程）' : '手機上的錄音暫存已清除。'}</div>` : ''}
@@ -371,22 +371,16 @@ function logPage(){
 }
 
 // ---------- 連線 ----------
-async function api(action, payload, onProgress){
+async function api(action, payload){
   if(!CONN.url || !CONN.pass) throw new Error('尚未設定連線');
-  const body = JSON.stringify({ action, args: [payload], pass: CONN.pass });
-  // 用 XHR 才看得到上傳進度；Content-Type 用 text/plain 避免跨網域預檢
-  return new Promise((ok, bad) => {
-    const x = new XMLHttpRequest();
-    x.open('POST', CONN.url);
-    x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
-    x.timeout = 300000;
-    if(onProgress) x.upload.onprogress = ev => { if(ev.lengthComputable) onProgress(Math.round(ev.loaded/ev.total*100)); };
-    x.onload = () => { let j; try{ j = JSON.parse(x.responseText); }catch(e){ return bad(new Error('Apps Script 回應格式不正確，請確認網址結尾是 /exec')); }
-      j.ok ? ok(j.result) : bad(new Error(j.error || '連線失敗')); };
-    x.onerror = () => bad(new Error('無法連到 Apps Script，請確認網路和網址'));
-    x.ontimeout = () => bad(new Error('上傳逾時，請確認網路後重新上傳'));
-    x.send(body);
-  });
+  // 必須是「簡單請求」：Content-Type 用 text/plain、不能監聽上傳進度，
+  // 否則瀏覽器會先送 OPTIONS 預檢，Apps Script 不支援，就會連不上。
+  let r;
+  try{ r = await fetch(CONN.url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ action, args:[payload], pass: CONN.pass }) }); }
+  catch(e){ throw new Error('無法連到 Apps Script，請確認網路和網址'); }
+  let j; try{ j = await r.json(); }catch(e){ throw new Error('Apps Script 回應格式不正確，請確認網址結尾是 /exec'); }
+  if(!j.ok) throw new Error(j.error || '連線失敗');
+  return j.result;
 }
 async function saveConn(){
   CONN = { url: $('cUrl').value.trim(), pass: $('cPass').value.normalize('NFKC').trim() };
@@ -525,8 +519,9 @@ async function upload(){
   UP.err = null; UP.pct = 0; render();
   try{
     const ext = /mp4/.test(p.blob.type) ? 'm4a' : 'webm';
-    const res = await api('mSubmit', { audio: await toB64(p.blob), mime: p.blob.type || 'audio/webm', fname: `${p.meta.case_id}_${Date.now()}.${ext}`, meta: Object.assign({}, p.meta, { uploaded_at: new Date().toISOString(), hidden_events: ST.hiddenEvents || 0 }) },
-      pct => { UP.pct = pct; const el = document.querySelector('.steps div:nth-child(2)'); if(el) el.lastChild.textContent = `上傳到伺服器（${pct}%）`; });
+    const t0 = Date.now(), iv = setInterval(() => { const el = document.querySelector('.steps div:nth-child(2)'); if(el) el.lastChild.textContent = `上傳到伺服器（${Math.round((Date.now()-t0)/1000)} 秒，約 ${Math.max(1, Math.round(p.blob.size/1048576))} MB）`; }, 1000);
+    let res; try{ res = await api('mSubmit', { audio: await toB64(p.blob), mime: p.blob.type || 'audio/webm', fname: `${p.meta.case_id}_${Date.now()}.${ext}`, meta: Object.assign({}, p.meta, { uploaded_at: new Date().toISOString(), hidden_events: ST.hiddenEvents || 0 }) }); }
+    finally{ clearInterval(iv); }
     ST.jobId = res && res.job_id;
     UP.sent = true; await idbDel('pending'); await idbDel('partial');
     VIEW = 'done'; render();
