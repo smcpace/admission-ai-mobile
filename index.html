@@ -434,6 +434,20 @@ const aiFields = ()=> Object.values(FIELDS).filter(f=> isAI(f) || (EXTENDED && i
 
 
 
+// ===== NIS 預設值（院內入院評估一打開就已勾選的選項） =====
+const NIS_DEFAULTS = {
+  breath_pattern:'正常', chest_sym:'對稱', breath_sound:'清晰', cough:'無', air_special:'無',
+  skin_color:'正常', skin_integrity:'正常', skin_turgor:'正常', wound:'無', drain:'無',
+  eat_way:'由口進食', eat_status:'正常', urine_way:'正常', stool_way:'正常',
+  limbs:'正常', mobility:'正常', activity_will:'主動', sleep:'正常',
+  religion:'無', living:'居家', interaction:'友善',
+  consciousness:'清醒', vision:'清晰', hearing:'清晰', risk_factor:'無',
+  ability_limit:'無', body_image:'無', adjust:'適應',
+  long_med:'無', habit_sub:'無', compliance:['配合健康指導'],
+  cg_know:'完全瞭解', cg_ability:'佳', finance:'自行負擔'
+};
+function applyNisDefaults(){ Object.keys(NIS_DEFAULTS).forEach(k=>{ if(FIELDS[k] && (values[k]==null || (Array.isArray(values[k])&&!values[k].length))) values[k] = structuredClone(NIS_DEFAULTS[k]); }); autoGCS(); }
+
 // ===== 狀態 =====
 let values = {}, aiSet = new Set(), curTab = 0, LIVE = false, HEALTH = null;
 const DEMO_LOGS = [];
@@ -481,7 +495,9 @@ function rowHTML(f){
     const s=f.sub, showSub = s.when===null || (Array.isArray(values[f.id])?values[f.id].includes(s.when):values[f.id]===s.when);
     if(showSub) sub = s.type==='checkbox' ? `（ ${ctl(s)}）` : ` ${s.req?'<span class="req">*</span>':''}${s.when===null?esc(s.label):''} ${ctl(s)}`;
   }
-  const ph = PHONE.set.has(f.id), phd = ph && !PHONE.touched.has(f.id) && !PHONE.edited.has(f.id);
+  // 手機沒動過、且和 NIS 原本的預設值相同 → 跟一般欄位一樣，不另外標示
+  const phUntouched = PHONE.set.has(f.id) && !PHONE.touched.has(f.id) && !PHONE.edited.has(f.id);
+  const ph = PHONE.set.has(f.id) && !(phUntouched && NIS_DEFAULTS[f.id]!==undefined), phd = ph && phUntouched;
   const phTag = ph ? (phd ? '<span class="tag phd">手機預設值，請確認</span>' : '<span class="tag ph">手機</span>') : '';
   if(ph) return `<div class="row ${phd?'phonedef':'phone'}">${star}<span class="lb">${esc(f.label)}:</span>${ctl(f)}${sub}${phTag}</div>`;
   if(f.type==='textarea') return `<div class="row ${ai?'ai':''}" style="display:block">${star}${ai?tag(f.id):''}<div style="margin-top:4px">${ctl(f)}</div></div>`;
@@ -526,6 +542,11 @@ $('panel').addEventListener('change', e=>{
 $('panel').addEventListener('input', e=>{ const f=FIELDS[e.target.name]; if(f&&['text','textarea','number'].includes(f.type)) values[f.id]=readControl($('panel'),f); });
 $('btnSave').onclick = ()=>{
   const miss = Object.values(FIELDS).filter(f=>f.req && isInput(f) && (f.parent ? false : (values[f.id]==null || (Array.isArray(values[f.id])&&!values[f.id].length))));
+  if(S.direct_import && S.pending && S.items){
+    S.review_seconds = Math.round((Date.now()-S.review_open)/1000);   // 帶入到按儲存的時間
+    S.items.forEach(it=>{ const v = values[it.id]; it.final_value = v ?? null;
+      it.status = (v==null || v==='' || (Array.isArray(v)&&!v.length)) ? '刪除' : same(it.ai_value, v) ? '採用' : '修改'; });
+  }
   toast(miss.length?`（模擬）尚有 ${miss.length} 個必填欄位未填：${miss.slice(0,5).map(f=>f.label).join('、')}${miss.length>5?'…':''}`:'（模擬）已儲存。這是測試介面，不會寫入 NIS。',5000);
   if(S.pending) setTimeout(openRate, 900);
 };
@@ -1322,7 +1343,7 @@ function renderSrcv(it){
   const el = $('items').querySelector(`.it[data-id="${it.id}"] .srcv`); if(!el) return;
   const h = srcvHTML(it); el.innerHTML = h; el.style.display = h ? '' : 'none';
 }
-function openReview(){
+function openReview(silent){
   const {tr, ex} = RESULT;
   tsText = tr.text; tsEdited=false; $('ts').style.display=''; $('tsArea').style.display='none'; $('tsEdit').textContent='編輯逐字稿'; renderTranscript();
   ITEMS = aiFields().filter(f=>ex.values[f.id]!==undefined).map(f=>({id:f.id, tier:isAI(f)?'core':'ext', ai:ex.values[f.id], value:structuredClone(ex.values[f.id]), del:false, ev:ex.evidence?.[f.id]||'', src:(f.id==='present_illness' && HISP.ed && (ex.sources?.[f.id]||'')==='對話') ? '對話＋HIS' : (ex.sources?.[f.id]||''), note:noteFor(f.id, ex)}));
@@ -1341,7 +1362,7 @@ function openReview(){
   ITEMS.forEach(renderSrcv);
   initRecord(ex);
   $('revStat').textContent = `AI 填入 ${ITEMS.length} 個欄位`;
-  S.review_open = Date.now(); show('mRev');
+  S.review_open = Date.now(); if(!silent) show('mRev');
 }
 function noteFor(id, ex){
   const n = [ex.notes?.[id]].filter(Boolean);
@@ -1527,12 +1548,16 @@ function applyJob(job){
   HISP = curHIS();
   // 逐字稿：後端已做詞語庫校正，同音字標黃在這裡做
   const tr = job.tr; tr.corrections = tr.corrections || []; tr.flags = homophoneFlags(tr.text, LEX, tr.corrections);
+  // 換一筆錄音：入院評估回到剛打開的樣子（NIS 預設值），再帶入手機與 AI 的結果
+  Object.keys(values).forEach(k=>{ if(k!=='assess_date' && k!=='assess_time') delete values[k]; });
+  aiSet.clear(); autoSet.clear(); applyNisDefaults();
   // 手機點選欄位：直接寫入入院評估（不經 AI）
   PHONE.set.clear(); PHONE.touched = new Set(m.phone_touched||[]); PHONE.edited.clear();
   const pv = m.phone_values || {};
   Object.keys(pv).forEach(k=>{ if(!FIELDS[k]) return; values[k] = pv[k]; aiSet.delete(k); PHONE.set.add(k==='air_special_items'?'air_special':k); });
   if(pv.air_special==='無') values.air_special_items = [];
   if(m.admit_place && !values.admit_place) values.admit_place = m.admit_place;
+  if(m.admit_place && !values.nationality) values.nationality = '台灣';   // 模擬：系統帶入（手機頁也顯示「台灣／系統」）
   autoGCS();
   S = { job_id: job.job_id, case_id: m.case_id, started_at: m.started_at, record_seconds: m.record_seconds, nurse_id_phone: m.nurse_id,
     mode_final: m.mode_final, pages_seen: m.pages_seen, page_log: m.page_log, phone_values: pv, phone_touched: m.phone_touched,
@@ -1544,7 +1569,10 @@ function applyJob(job){
   RESULT = { tr, ex: job.ex };
   hide('mJobs'); clearInterval(JOBS_TIMER);
   gs('mMarkUsed', {job_id: job.job_id}).catch(()=>{});
-  renderTabs(); renderPanel(); openReview();
+  renderTabs(); renderPanel();
+  // 不顯示確認畫面，直接把 AI 結果填進欄位；採用／修改／刪除改在按「儲存」時，比對 AI 值和欄位最後的值
+  openReview(true); S.direct_import = true; $('revImport').click();
+  if(job.ex.reduced) setTimeout(()=>toast('⚠ '+job.ex.reduced, 7000), 7500);
 }
 
 $('btnConn').onclick = ()=>{ $('cUrl').value=CONN.url; $('cPass').value=CONN.pass; $('cMsg').innerHTML=''; show('mConn'); };
@@ -1557,7 +1585,7 @@ $('cSave').onclick = async ()=>{
   else $('cMsg').innerHTML=`<div class="err">${esc($('modeBadge').textContent)}</div>`;
 };
 $('cClear').onclick = ()=>{ try{ localStorage.removeItem(CFG_KEY); }catch(e){} CONN={url:'',pass:''}; $('cUrl').value=''; $('cPass').value=''; checkHealth(); };
-renderTabs(); renderPanel(); checkHealth().then(()=>{ if(!LIVE && !$('mConn').classList.contains('show')) setTimeout(()=>{ $('btnConn').click(); if(CONN.url) $('cMsg').innerHTML=`<div class="err">${esc($('modeBadge').textContent)}</div>`; }, 400); });
+applyNisDefaults(); renderTabs(); renderPanel(); checkHealth().then(()=>{ if(!LIVE && !$('mConn').classList.contains('show')) setTimeout(()=>{ $('btnConn').click(); if(CONN.url) $('cMsg').innerHTML=`<div class="err">${esc($('modeBadge').textContent)}</div>`; }, 400); });
 </script>
 </body>
 </html>
