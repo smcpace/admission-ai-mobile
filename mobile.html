@@ -129,25 +129,25 @@ const LS = {
 // ---------- 模擬個案（正式上線由掃描病人手圈、HIS 帶入） ----------
 const rocDay = off => { const d = new Date(Date.now()+off*864e5); return `${d.getFullYear()-1911}/${d.getMonth()+1}/${d.getDate()}`; };
 const CASES = [
- {id:'S04', name:'S04 肺炎（急診入院）', place:'急診',
+ {id:'S04', dept:'胸腔內科', name:'S04 肺炎（急診入院）', place:'急診',
   ed:`${rocDay(-1)} 主訴發燒兩天、咳嗽有黃痰、活動後喘，至本院急診。\n急診 T:38.6℃、SpO2:91%，予氧氣鼻導管2L/min使用。\n胸部X光：右下肺浸潤。\n抽血：WBC 15800/uL、hsCRP:12.3mg/dL、Creatinine 1.4mg/dL。\n血液培養兩套、痰液培養一套。\n急診用藥：Ceftriaxone 2g IVA QD、Acetaminophen 500mg 1# PO Q6H PRN。\n醫師建議入院治療。`,
   dc:'民國115年3月，心衰竭，住院治療。',
   ph:'1.(年份不詳)高血壓，規則服藥。\n2.民國105年，糖尿病，規則服藥。\n3.民國112年，心衰竭，門診追蹤。',
   last:{date:'115/03', marital:'已婚', edu:'中學', lang:'國語、台語', job:'無', religion:'民間信仰', living:'居家'}},
- {id:'S05', name:'S05 大腸鏡（排程入院）', place:'門診', ed:null,
+ {id:'S05', dept:'腸胃科', name:'S05 大腸鏡（排程入院）', place:'門診', ed:null,
   dc:'民國113年6月，大腸息肉，入院行大腸鏡息肉切除術。',
   ph:'1.(年份不詳)高血壓，規則服藥。\n2.民國110年，痔瘡，手術治療。',
   last:{date:'113/06', marital:'已婚', edu:'大專以上', lang:'國語', job:'商', religion:'無', living:'居家'}},
- {id:'S06', name:'S06 心導管（排程・首次來院）', place:'門診', ed:null, dc:null, ph:null, last:null},
- {id:'S07', name:'S07 卵巢癌腹腔鏡（排程入院）', place:'門診', ed:null,
+ {id:'S06', dept:'心臟內科', name:'S06 心導管（排程・首次來院）', place:'門診', ed:null, dc:null, ph:null, last:null},
+ {id:'S07', dept:'婦科', name:'S07 卵巢癌腹腔鏡（排程入院）', place:'門診', ed:null,
   dc:'民國115年8月，右側卵巢腫瘤，入院行腹腔鏡右側卵巢輸卵管切除術。',
   ph:'1.年份不詳，人工流產一次。\n2.民國113年，高血壓，規則服藥。',
   last:{date:'115/08', marital:'已婚', edu:'大專以上', lang:'國語、台語', job:'家管', religion:'佛教', living:'居家'}},
- {id:'S08', name:'S08 下腹痛（急診入院・婦科）', place:'急診',
+ {id:'S08', dept:'婦科', name:'S08 下腹痛（急診入院・婦科）', place:'急診',
   ed:`${rocDay(-1)} 下腹痛三天，至本院急診求治，行腹部及陰道超音波：骨盆腔積液，懷疑黃體囊破裂。\n抽血：hsCRP:6.7mg/dL、Hb 10.2g/dL、CA-125 78.5U/mL。\n子宮頸細菌培養檢體一套。\n急診用藥：Tranexamic acid 2AMP IVA Q8H、Flomoxef 1000MG IVA Q8H。\n預計明日行Exploratory Laparoscopic Surgery手術，醫師建議入院續治療。`,
   dc:null, ph:'1.民國110年，剖腹產。', last:null},
- {id:'OB', name:'產科剖腹產（首次來院）', place:'門診', ed:null, dc:null, ph:null, last:null},
- {id:'NONE', name:'不使用 HIS 資料', place:'', ed:null, dc:null, ph:null, last:null}
+ {id:'OB', dept:'產科', name:'產科剖腹產（首次來院）', place:'門診', ed:null, dc:null, ph:null, last:null},
+ {id:'NONE', dept:'', name:'不使用 HIS 資料', place:'', ed:null, dc:null, ph:null, last:null}
 ];
 const caseOf = id => CASES.find(c => c.id === id) || CASES[0];
 // 送給 AI 的 HIS 參考文字（與桌機版格式相同）
@@ -304,7 +304,7 @@ function startHTML(){
   <div class="tr"><div class="tt">開始前</div></div>
   <div class="body">
     <div class="err" style="background:#FFF3E0;color:var(--org)">只能錄模擬病人，不可錄真實病人。</div>
-    <label class="field">模擬個案（正式上線改為掃病人手圈）<select id="caseSel">${CASES.map(c => `<option value="${c.id}" ${c.id===ST.caseId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+    <label class="field">模擬個案（正式上線改為掃病人手圈，科別由 HIS 帶入）<select id="caseSel">${CASES.map(c => `<option value="${c.id}" ${c.id===ST.caseId?'selected':''}>${esc(c.name)}${c.dept?`｜${esc(c.dept)}`:''}</option>`).join('')}</select></label>
     <label class="field">護理師代號<input id="nurseIn" value="${esc(ST.nurse)}" placeholder="例如 N012" autocomplete="off"></label>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">麥克風測試</b><span id="chInfo" class="sub">${MIC.stream ? '' : '按下方按鈕開始'}</span></div>
@@ -483,7 +483,7 @@ function buildMeta(){
   const tap = Object.assign({}, ST.tap);
   if(tap.air_special === '有') tap.air_special_items = ST.airItems.slice();
   return {
-    case_id: ST.caseId, case_name: c.name, nurse_id: ST.nurse, mode_final: ST.mode,
+    case_id: ST.caseId, case_name: c.name, dept: c.dept || '', nurse_id: ST.nurse, mode_final: ST.mode,
     started_at: ST.startedAt, ended_at: ST.endedAt, record_seconds: ST.recSec,
     page_log: ST.pageLog, pages_seen: [...new Set(ST.pageLog.map(x => x.view))].filter(v => v !== 'end'),
     phone_values: tap, phone_touched: Object.keys(ST.touched),

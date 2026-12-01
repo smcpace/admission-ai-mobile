@@ -1528,7 +1528,7 @@ async function loadJobs(quiet){
   const ST = {queued:['wait','排隊中'], processing:['wait','處理中'], done:['done','已完成'], error:['err','處理失敗'], used:['used','已帶入']};
   $('jobList').innerHTML = rows.map(j=>{ const [c,t] = ST[j.status]||['wait',j.status];
     const eta = (j.status==='queued'||j.status==='processing') ? `　${j.status==='processing'?'處理中':'排隊中'}${j.ahead?`（前面還有 ${j.ahead} 筆）`:''}，約 1～2 分鐘` : '';
-    return `<div class="job"><div class="jm"><b>${esc(j.case_name||j.case_id)}</b>　<span class="jst ${c}">${t}</span><br>
+    return `<div class="job"><div class="jm"><b>${esc(j.case_name||j.case_id)}</b>${j.dept?`｜${esc(j.dept)}`:''}　<span class="jst ${c}">${t}</span><br>
       錄音 ${dt(j.started_at)}（${mmss(j.record_seconds)}）　護理師 ${esc(j.nurse_id||'')}　${j.mode_final==='overview'?'總覽模式':'逐頁模式'}${eta}
       ${j.status==='error'?`<div class="note">${esc(j.error||'')}</div>`:''}</div>
       <div>${j.status==='done'||j.status==='used' ? `<button class="b save" data-job="${esc(j.job_id)}">${j.status==='used'?'再次帶入':'帶入'}</button>` : j.status==='error' ? `<button class="b" data-retry="${esc(j.job_id)}">重新處理</button>` : ''}</div></div>`; }).join('');
@@ -1559,7 +1559,7 @@ function applyJob(job){
   if(m.admit_place && !values.admit_place) values.admit_place = m.admit_place;
   if(m.admit_place && !values.nationality) values.nationality = '台灣';   // 模擬：系統帶入（手機頁也顯示「台灣／系統」）
   autoGCS();
-  S = { job_id: job.job_id, case_id: m.case_id, started_at: m.started_at, record_seconds: m.record_seconds, nurse_id_phone: m.nurse_id,
+  S = { job_id: job.job_id, case_id: m.case_id, dept: m.dept || '', started_at: m.started_at, record_seconds: m.record_seconds, nurse_id_phone: m.nurse_id,
     mode_final: m.mode_final, pages_seen: m.pages_seen, page_log: m.page_log, phone_values: pv, phone_touched: m.phone_touched,
     channels: m.channels, hidden_events: m.hidden_events, uploaded_at: m.uploaded_at, processed_at: job.processed_at,
     queue_wait_seconds: job.queue_wait_seconds, transcribe_seconds: tr.seconds, extract_seconds: job.ex.seconds, audio_seconds: tr.audio_seconds,
