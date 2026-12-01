@@ -1337,7 +1337,7 @@ function openReview(){
   const drops = Object.entries(ex.dropped||{}).filter(([k])=>FIELDS[k]).map(([k,v])=>`${FIELDS[k].label}（${esc(dropFmt(v))}）`);
   S.ai_dropped = ex.dropped||{};
   const dropHTML = drops.length ? `<div class="sub" style="margin:-4px 0 12px">🚫 已略過 AI 推測（逐字稿中找不到依據）：${drops.join('、')}</div>` : '';
-  $('missing').innerHTML = dropHTML + (missReq.length ? `<div class="missing"><b>對話中未提到、需手動評估的必填欄位（${missReq.length}）</b><br>${missReq.map(f=>`${f.tab}／${f.label}`).join('、')}</div>` : '');
+  $('missing').innerHTML = (ex.reduced ? `<div class="missing">⚠ ${esc(ex.reduced)}</div>` : '') + dropHTML + (missReq.length ? `<div class="missing"><b>對話中未提到、需手動評估的必填欄位（${missReq.length}）</b><br>${missReq.map(f=>`${f.tab}／${f.label}`).join('、')}</div>` : '');
   ITEMS.forEach(renderSrcv);
   initRecord(ex);
   $('revStat').textContent = `AI 填入 ${ITEMS.length} 個欄位`;
@@ -1506,7 +1506,7 @@ async function loadJobs(quiet){
   if(!rows.length){ $('jobList').innerHTML = '<div class="sub">還沒有手機錄音。</div>'; return; }
   const ST = {queued:['wait','排隊中'], processing:['wait','處理中'], done:['done','已完成'], error:['err','處理失敗'], used:['used','已帶入']};
   $('jobList').innerHTML = rows.map(j=>{ const [c,t] = ST[j.status]||['wait',j.status];
-    const eta = (j.status==='queued'||j.status==='processing') ? `　${j.status==='processing'?'處理中':'排隊中'}${j.ahead?`（前面還有 ${j.ahead} 筆）`:''}，約需 5 分鐘` : '';
+    const eta = (j.status==='queued'||j.status==='processing') ? `　${j.status==='processing'?'處理中':'排隊中'}${j.ahead?`（前面還有 ${j.ahead} 筆）`:''}，約 1～2 分鐘` : '';
     return `<div class="job"><div class="jm"><b>${esc(j.case_name||j.case_id)}</b>　<span class="jst ${c}">${t}</span><br>
       錄音 ${dt(j.started_at)}（${mmss(j.record_seconds)}）　護理師 ${esc(j.nurse_id||'')}　${j.mode_final==='overview'?'總覽模式':'逐頁模式'}${eta}
       ${j.status==='error'?`<div class="note">${esc(j.error||'')}</div>`:''}</div>

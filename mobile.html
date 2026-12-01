@@ -323,11 +323,13 @@ function uploadHTML(){
   const u = UP;
   const row = (state, text) => `<div><span class="${state==='doing'?'spin':'dot '+state}"></span>${text}</div>`;
   return `<div class="hd"><div style="font-size:16px;color:var(--mut)">${esc(caseOf(ST.caseId).name)}｜錄音 ${fmt(ST.recSec*1000)}</div></div>
-  <div class="tr"><div class="tt">${VIEW==='done' ? '錄音已上傳' : '上傳中'}</div></div>
+  <div class="tr"><div class="tt">${VIEW==='done' ? (u.aiDone ? '處理完成' : '錄音已上傳') : (u.sent ? 'AI 處理中' : '上傳中')}</div></div>
   <div class="body">
-    <div class="card steps">${row(u.saved?'done':'doing', '錄音存在手機（暫存）')}${row(u.sent?'done':(u.err?'todo':'doing'), '上傳到伺服器')}${row(u.sent?'done':'todo', '排進處理佇列')}</div>
+    <div class="card steps">${row(u.saved?'done':'doing', '錄音存在手機（暫存）')}${row(u.sent?'done':(u.err?'todo':'doing'), '上傳到伺服器')}${row(u.aiDone?'done':(u.sent && !u.aiErr && !u.demo ? 'doing' : 'todo'), '語音轉文字＋AI 整理' + (u.sent && !u.aiDone && !u.aiErr && !u.demo ? `（${u.aiSec||0} 秒）` : ''))}</div>
     ${u.err ? `<div class="err">${esc(u.err)}</div>` : ''}
-    ${VIEW==='done' ? `<div class="next"><div class="gh">下一步</div><b>回到桌機，開啟入院評估，按「帶入手機錄音」</b><div class="sub">AI 大約需要 5 分鐘處理，可以先去做別的事。桌機打開時若還在處理，會顯示進度。</div></div>
+    ${u.sent && !u.aiDone && !u.aiErr && !u.demo ? '<div class="sub">處理中，大約 1～2 分鐘。離開這頁不會中斷處理。</div>' : ''}
+    ${u.aiErr ? `<div class="err">AI 整理失敗：${esc(u.aiErr)}\n錄音已經上傳，可以在桌機按「重新處理」。</div>` : ''}
+    ${VIEW==='done' ? `<div class="next"><div class="gh">下一步</div><b>回到桌機，開啟入院評估，按「帶入手機錄音」</b><div class="sub">${u.aiDone ? 'AI 已整理完成，可以直接帶入。' : '桌機會顯示這筆的處理狀態。'}</div></div>
       <div class="sub">${u.demo ? '（未連線：這次錄音沒有上傳，只是走一遍流程）' : '手機上的錄音暫存已清除。'}</div>` : ''}
   </div>
   <div class="ft">${VIEW==='done' ? '<button class="bt pri" id="again">下一位病人</button>'
@@ -520,10 +522,16 @@ async function upload(){
   try{
     const ext = /mp4/.test(p.blob.type) ? 'm4a' : 'webm';
     const t0 = Date.now(), iv = setInterval(() => { const el = document.querySelector('.steps div:nth-child(2)'); if(el) el.lastChild.textContent = `上傳到伺服器（${Math.round((Date.now()-t0)/1000)} 秒，約 ${Math.max(1, Math.round(p.blob.size/1048576))} MB）`; }, 1000);
-    let res; try{ res = await api('mSubmit', { audio: await toB64(p.blob), mime: p.blob.type || 'audio/webm', fname: `${p.meta.case_id}_${Date.now()}.${ext}`, meta: Object.assign({}, p.meta, { uploaded_at: new Date().toISOString(), hidden_events: ST.hiddenEvents || 0 }) }); }
+    let res; try{ res = await api('mSubmit', { now: true, audio: await toB64(p.blob), mime: p.blob.type || 'audio/webm', fname: `${p.meta.case_id}_${Date.now()}.${ext}`, meta: Object.assign({}, p.meta, { uploaded_at: new Date().toISOString(), hidden_events: ST.hiddenEvents || 0 }) }); }
     finally{ clearInterval(iv); }
     ST.jobId = res && res.job_id;
-    UP.sent = true; await idbDel('pending'); await idbDel('partial');
+    UP.sent = true; UP.aiSec = 0; await idbDel('pending'); await idbDel('partial');
+    render();
+    // 跟舊版一樣：上傳完立刻轉寫＋整理
+    const t1 = Date.now(), iv2 = setInterval(() => { UP.aiSec = Math.round((Date.now()-t1)/1000); if(VIEW==='upload') render(); }, 1000);
+    try{ await api('mProcessNow', { job_id: ST.jobId }); UP.aiDone = true; }
+    catch(e){ UP.aiErr = e.message; }
+    finally{ clearInterval(iv2); }
     VIEW = 'done'; render();
   }catch(e){ UP.err = '上傳失敗：' + e.message + '\n錄音還存在手機裡，可以按「重新上傳」。'; render(); }
 }
