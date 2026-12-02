@@ -66,7 +66,7 @@ button,input,select{font-family:inherit}
 .bodyx .big{font-size:21px;font-weight:700;line-height:1.5}
 .chip{font-size:21px;font-weight:700;background:#fff;border:1px solid var(--org-bd);border-radius:10px;padding:8px 14px}
 .bodyx .d{font-size:16px;color:var(--mut);line-height:1.5}
-.sec{font-size:24px;font-weight:700;color:#fff;background:var(--navy);border-radius:10px;padding:8px 14px}
+.sec{font-size:22px;font-weight:700;color:var(--ink);border-bottom:2px solid #1B2428;padding:6px 2px 6px;margin-top:6px;flex:none}
 .fold{background:var(--bg2);border-radius:12px}
 .fold>button{width:100%;min-height:54px;border:none;background:transparent;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:20px;font-weight:700;color:var(--navy);text-align:left}
 .fold>button em{font-style:normal;font-size:16px;color:var(--teal)}
@@ -100,6 +100,55 @@ button,input,select{font-family:inherit}
 .next b{font-size:20px;line-height:1.6}
 .warnbar{background:#FDECEB;color:var(--red);font-size:16px;font-weight:700;padding:8px 14px;text-align:center}
 .hidden{display:none!important}
+/* 區塊顏色：病歷資料灰、詢問病人藍、點選紫、觀察評估橘（柔和色塊卡片；每區都有文字標籤，不只靠顏色） */
+.zone{border-radius:18px;background:#fff;border:2px solid var(--zbd);flex:none}
+.zone.zask{background:var(--zbg);border-color:var(--zbg)}   /* 詢問病人是主要工作：整塊藍底；其他三區只用外框 */
+.zone .zh{display:flex;align-items:center;gap:10px;color:var(--zt);font-size:17px;font-weight:700;padding:12px 14px 4px}
+.zone .zi{width:34px;height:34px;border-radius:10px;background:var(--zic);color:var(--zit);display:flex;align-items:center;justify-content:center;flex:none}
+.zone .zh svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.zone .zb{padding:4px 14px 14px}
+.zone .zh .zr{font-weight:500}
+.zone.zref{--zbg:#E2E7E9;--zbd:#C4CDD1;--zic:#E2E7E9;--zt:#2C373B;--zit:#2C373B}
+.zone.zask{--zbg:#C9DFF7;--zbd:#C9DFF7;--zic:#85B7EB;--zt:#0C447C;--zit:#042C53}
+.zone.ztap{--zbg:#DCD8FA;--zbd:#AFA9EC;--zic:#DCD8FA;--zt:#3C3489;--zit:#3C3489}
+.zone.zlook{--zbg:#FAE0B4;--zbd:#EF9F27;--zic:#FAE0B4;--zt:#633806;--zit:#633806}
+.zone .kv,.zone .gi{border-bottom:1px solid rgba(0,0,0,.08)}
+.zone .kv:last-of-type,.zone .gi:last-child{border-bottom:none}
+.zone .kv .l{color:var(--ink2)}
+.zone .tag{background:#EEF1F2;color:var(--mut)}
+.zone.zask .tag{background:#fff}
+.zone .ri{display:flex;flex-direction:column;gap:4px;padding:8px 0}
+.zone .ri .k{font-size:19px;font-weight:700;color:var(--zt)}
+.zone .ri .v{font-size:21px;line-height:1.6;white-space:pre-wrap}
+.zone .ri .none{font-size:18px;color:var(--mut)}
+.zone.zask .num{background:#185FA5;color:#fff}
+.zone .tap{padding:8px 0 12px;border-bottom:1px solid rgba(0,0,0,.08)}
+.zone .tap:last-child{border-bottom:none;padding-bottom:2px}
+.zone .tap .l{color:var(--zt)}
+.zone .ch{background:#fff;border:1px solid #C9D2D6;border-radius:14px}
+.zone.ztap .ch.on{background:#534AB7;color:#fff;border:none}
+.grid[style*="repeat(3"] .ch{font-size:17px;letter-spacing:-0.5px}
+.zone .chip{background:#FDF3E1;border:none;border-radius:12px}
+.zone .d{font-size:16px;color:var(--zt);line-height:1.5;padding-top:10px}
+.zone .hint{background:#FFF3E0}
+.zone .fold{background:transparent;border-bottom:1px solid rgba(0,0,0,.08);border-radius:0}
+.zone .fold:last-child{border-bottom:none}
+.zone .fold>button{color:var(--zt)}
+.zone .sub{color:var(--zt)}
+/* 頁面進度條 */
+.prog{display:flex;align-items:center;gap:10px;padding:0 16px 10px;flex:none}
+.prog .bar{flex:1;display:flex;gap:4px}
+.prog .bar i{flex:1;height:7px;border-radius:4px;background:#E6EBED}
+.prog .bar i.d{background:#9FD4CF}
+.prog .bar i.c{background:#0F5F63;flex:2}
+.prog span{font-size:15px;color:var(--mut);white-space:nowrap}
+:root{--pur:#534AB7}
+.pvbar{background:#3D5A80;color:#fff;text-align:center;font-size:16px;font-weight:700;padding:7px}
+.back{height:42px;border:none;background:transparent;font-size:17px;color:var(--teal);padding:0 4px}
+.stop.go{border-color:var(--red);background:var(--red);color:#fff}
+.legend{gap:8px}.legend div{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--ink2)}
+.lg{display:inline-block;min-width:84px;text-align:center;font-size:15px;font-weight:700;border-radius:10px;padding:5px 8px;background:var(--zbg);color:var(--zt)}
+.lg{background:#fff;border:2px solid var(--zbd)}.lg.zref{--zbd:#C4CDD1;--zt:#2C373B}.lg.zask{--zbd:#C9DFF7;background:#C9DFF7;--zt:#0C447C}.lg.ztap{--zbd:#AFA9EC;--zt:#3C3489}.lg.zlook{--zbd:#EF9F27;--zt:#633806}
 </style>
 </head>
 <body>
@@ -187,61 +236,73 @@ function newSession(){
 }
 
 // ---------- 頁面內容 ----------
+// 每頁固定順序：病歷資料（灰）→ 詢問病人（藍）→ 點選（紫）→ 觀察評估（橘）
 const g = (t, sub, cls, last) => ({t, sub, cls, last});   // last＝上次住院的結果
+const ICON = {
+  ref:'<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6M9 17h6"/>',
+  ask:'<path d="M3 20l1.3-3.9A9 8 0 1 1 7.7 19L3 20"/>',
+  tap:'<path d="M8 13V4.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2 .2a6 6 0 0 1-5-2.7L7 19c-.3-.5-1.4-2.3-3.3-5.7a1.5 1.5 0 0 1 .5-2 1.9 1.9 0 0 1 2.3.3L8 13"/>',
+  look:'<path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0"/><path d="M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6"/>'
+};
+const ZLABEL = { ref:'病歷資料', ask:'詢問病人', tap:'點選', look:'觀察評估｜異常才口述' };
+function zone(kind, inner, label){
+  const [main, rest] = String(label || ZLABEL[kind]).split('｜');   // 「觀察評估｜異常才口述」：前半粗體、後半一般字重
+  return `<div class="zone z${kind}"><div class="zh"><span class="zi"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[kind]}</svg></span><span>${esc(main)}${rest ? `<span class="zr">｜${esc(rest)}</span>` : ''}</span></div><div class="zb">${inner}</div></div>`;
+}
 function pages(){
   const c = caseOf(ST.caseId), L = c.last || {};
+  const lastNote = c.last ? `<div class="sub" style="padding-top:6px">「上次」＝上次住院（${esc(L.date)}）的結果，跟病人確認</div>` : '<div class="sub" style="padding-top:6px">沒有上次住院資料，請逐項詢問</div>';
   return [
    {key:'basic', title:'基本資料', render: () =>
-     kv('國籍', c.place ? '台灣' : '', 'sys') + kv('入院地點', c.place, 'sys') + tapBlock('admit_way') +
-     kv('婚姻狀況', L.marital, 'last') + kv('教育程度', L.edu, 'last') + kv('語言', L.lang, 'last') + kv('職業', L.job, 'last') +
-     (c.last ? `<div class="sub">「上次」＝上次住院（${esc(L.date)}）填寫的結果，請跟病人確認</div>` : '<div class="sub">沒有上次住院資料，請逐項詢問</div>')},
+     zone('ref', kv('國籍', c.place ? '台灣' : '', 'sys') + kv('入院地點', c.place, 'sys')) +
+     zone('ask', kv('婚姻狀況', L.marital, 'last') + kv('教育程度', L.edu, 'last') + kv('語言', L.lang, 'last') + kv('職業', L.job, 'last') + lastNote) +
+     zone('tap', tapBlock('admit_way'))},
    {key:'onset', title:'此次發病經過', render: () =>
-     refBox([['急診轉入摘要', c.ed, '無急診轉入紀錄']]) +
-     guide('發病經過指引', [g('主要症狀'), g('何時開始'), g('加重／緩解的情況'), g('伴隨症狀'), g('在哪就醫、做過什麼檢查'), g('醫師建議入院做什麼')])},
+     zone('ref', refItems([['急診轉入摘要', c.ed, '無急診轉入紀錄']])) +
+     zone('ask', guide([g('主要症狀'), g('何時開始'), g('加重／緩解的情況'), g('伴隨症狀'), g('在哪就醫、做過什麼檢查'), g('醫師建議入院做什麼')]))},
    {key:'history', title:'過去病史', render: () =>
-     refBox([[`上次過去病史${L.date?`（${L.date}）`:''}`, c.ph, '無上次住院資料'], [`上次出院原因${L.date?`（${L.date}）`:''}`, c.dc, '無上次住院資料']]) +
-     guide('過去病史指引', [g('慢性病'), g('住院'), g('開刀'), g('重大檢查或治療'), g('各在哪一年')].concat(c.ph ? [g('上次之後有無新增')] : []))},
+     zone('ref', refItems([[`上次過去病史${L.date?`（${L.date}）`:''}`, c.ph, '無上次住院資料'], [`上次出院原因${L.date?`（${L.date}）`:''}`, c.dc, '無上次住院資料']])) +
+     zone('ask', guide([g('慢性病'), g('住院'), g('開刀'), g('重大檢查或治療'), g('各在哪一年')].concat(c.ph ? [g('上次之後有無新增')] : [])))},
    {key:'air', title:'空氣', render: () =>
-     tapBlock('air_special') + guide('空氣指引', [g('咳嗽')]) + bodyx('身體評估', '正常不用說，異常請說出來', ['呼吸型態','胸廓對稱性','呼吸音'], '沒說的欄位，系統維持預設「正常」')},
+     zone('ask', guide([g('咳嗽')])) + zone('tap', tapBlock('air_special')) +
+     zone('look', chips(['呼吸型態','胸廓對稱性','呼吸音'], '沒說的維持預設「正常」'))},
    {key:'fluid', title:'水份', render: () =>
-     tapBlock('wound') + tapBlock('drain') + bodyx('身體評估', '正常不用說，異常請說出來', ['膚色','皮膚完整性','皮膚黏膜飽滿度'], '沒說的欄位，系統維持預設「正常」')},
+     zone('tap', tapBlock('wound') + tapBlock('drain')) +
+     zone('look', chips(['膚色','皮膚完整性','皮膚黏膜飽滿度'], '沒說的維持預設「正常」'))},
    {key:'food', title:'食物攝取／排泄', small:true, render: () =>
-     `<div class="sec">食物攝取</div>` + tapBlock('eat_way') + guide('食物攝取指引', [g('食慾、吞嚥'), g('食物禁忌')]) +
-     `<div class="sec">排泄功能</div>` + tapBlock('urine_way') + tapBlock('stool_way') + guide('排泄功能指引', [g('小便狀況'), g('大便狀況')]) +
-     bodyx('身體評估', '有才說，沒說視為無', ['其他體液'], '')},
+     `<div class="sec">食物攝取</div>` + zone('ask', guide([g('食慾、吞嚥'), g('食物禁忌')])) + zone('tap', tapBlock('eat_way')) +
+     `<div class="sec">排泄功能</div>` + zone('ask', guide([g('小便狀況'), g('大便狀況')])) + zone('tap', tapBlock('urine_way') + tapBlock('stool_way')) +
+     zone('look', chips(['其他體液'], '沒說視為無'), '觀察評估｜有才口述')},
    {key:'activity', title:'活動休息', render: () =>
-     guide('睡眠指引', [g('睡眠型態', '有無失眠、是否服藥助睡'), g('每天約睡幾小時', '必填，沒有預設值', 'must')], true) +
-     bodyx('身體評估', '正常不用說，異常請說出來', ['四肢','可動性','活動意願'], '沒說的欄位，系統維持預設「正常／主動」')},
+     zone('ask', guide([g('睡眠型態', '有無失眠、是否服藥助睡'), g('每天約睡幾小時', '必填，沒有預設值', 'must')])) +
+     zone('look', chips(['四肢','可動性','活動意願'], '沒說的維持預設「正常／主動」'))},
    {key:'social', title:'社會互動', render: () =>
-     guide('社會互動指引', [g('宗教信仰', null, null, L.religion), g('居住狀況', '居家／獨居／機構', null, L.living)], true) +
-     bodyx('身體評估', '正常不用說，異常請說出來', ['人際互動'], '沒說的話，系統維持預設「友善」')},
+     zone('ask', guide([g('宗教信仰', null, null, L.religion), g('居住狀況', '居家／獨居／機構', null, L.living)])) +
+     zone('look', chips(['人際互動'], '沒說的維持預設「友善」'))},
    {key:'prevent', title:'預防健康危害／潛能發展', small:true, render: () =>
-     `<div style="font-size:22px;font-weight:700;line-height:1.5;color:var(--org)">這頁都是身體評估：<br>正常不用說，異常請說出來</div>` +
-     `<div class="sec">預防健康危害</div>` + bodyx('', '', ['意識（GCS）','視力','聽力','特殊情況','影響因素'], '沒說的欄位維持預設「清醒、GCS E4V5M6、清晰、無」') +
-     `<div class="sec">潛能發展</div>` + bodyx('', '', ['能力限制','身體意象紊亂','調適狀況'], '沒說的欄位維持預設「無、無、適應」')},
+     `<div class="sec">預防健康危害</div>` + zone('look', chips(['意識（GCS）','視力','聽力','特殊情況','影響因素'], '沒說的維持預設「清醒、GCS E4V5M6、清晰、無」')) +
+     `<div class="sec">潛能發展</div>` + zone('look', chips(['能力限制','身體意象紊亂','調適狀況'], '沒說的維持預設「無、無、適應」'))},
    {key:'meds', title:'用藥史／遵循醫療', small:true, render: () =>
-     `<div class="sec">用藥史</div>` + guide('用藥史指引', [g('長期用藥'), g('習慣性用物')]) +
-     `<div class="sec">遵循醫療</div>` + guide('遵循醫療指引', [g('態度', '配合健康指導、規則用藥、定期返診'), g('能力', '能自行執行，或需要協助')])},
+     `<div class="sec">用藥史</div>` + zone('ask', guide([g('長期用藥'), g('習慣性用物')])) +
+     `<div class="sec">遵循醫療</div>` + zone('ask', guide([g('態度', '配合健康指導、規則用藥、定期返診'), g('能力', '能自行執行，或需要協助')]))},
    {key:'selfcare', title:'自我照顧能力', render: () =>
-     `<div><div style="font-size:22px;font-weight:700">日常生活自我照顧能力</div><div class="sub">已先選好「支持性衛教」，不同的再點</div></div>` +
-     ADL.map(tapBlock).join('') +
-     guide('自我照顧能力指引', [g('主要照顧者')], true) +
-     bodyx('有預設值', '正常不用說，異常請說出來', ['照顧者對疾病','照顧者能力','經濟能力'], '沒說的欄位維持預設「完全瞭解、佳、自行負擔」')}
+     zone('ask', guide([g('主要照顧者')])) +
+     zone('tap', `<div class="sub" style="padding-bottom:6px">日常生活自我照顧能力：已先選好「支持性衛教」，不同的再點</div>` + ADL.map(tapBlock).join('')) +
+     zone('look', chips(['照顧者對疾病','照顧者能力','經濟能力'], '沒說的維持預設「完全瞭解、佳、自行負擔」'))}
   ];
 }
-// 參考資料區塊
-function refBox(list){
-  return `<div class="ref">${list.map(([k, v, none]) => `<div style="display:flex;flex-direction:column;gap:4px"><div class="k">${esc(k)}</div>${v ? `<div class="v">${esc(v)}</div>` : `<div class="none">${esc(none)}</div>`}</div>`).join('')}</div>`;
+function refItems(list){
+  return list.map(([k, v, none]) => `<div class="ri"><div class="k">${esc(k)}</div>${v ? `<div class="v">${esc(v)}</div>` : `<div class="none">${esc(none)}</div>`}</div>`).join('');
 }
 function kv(label, value, src){
   return `<div class="kv"><div class="l">${esc(label)}</div><div class="r ${value?'':'empty'}">${value ? esc(value) : '—'}</div>${value ? `<div class="tag ${src}">${src==='sys'?'系統':'上次'}</div>` : ''}</div>`;
 }
-function guide(title, items, em){
-  return `<div class="guide ${em?'em':''}"><div class="gh">${esc(title)}</div>${items.map((it, i) =>
+function guide(items){
+  return `<div class="guide">${items.map((it, i) =>
     `<div class="gi"><div class="num">${i+1}</div><div class="gl"><b>${esc(it.t)}</b>${it.sub ? `<span class="${it.cls||''}">${esc(it.sub)}</span>` : ''}</div>${it.last ? `<div class="pv">${esc(it.last)}</div><div class="tag last">上次</div>` : ''}</div>`).join('')}</div>`;
 }
-function bodyx(h, big, chips, d){
-  return `<div class="bodyx">${h||big ? `<div>${h ? `<div class="h">${esc(h)}</div>` : ''}${big ? `<div class="big">${esc(big)}</div>` : ''}</div>` : ''}<div class="wrap">${chips.map(x => `<div class="chip">${esc(x)}</div>`).join('')}</div>${d ? `<div class="d">${esc(d)}</div>` : ''}</div>`;
+function chips(list, d){
+  return `<div class="wrap">${list.map(x => `<div class="chip">${esc(x)}</div>`).join('')}</div>${d ? `<div class="d">${esc(d)}</div>` : ''}`;
 }
 function tapBlock(k){
   const f = TAP[k], v = ST.tap[k];
@@ -259,15 +320,14 @@ function overview(){
   const refs = [['ed','急診轉入摘要', c.ed, '無急診轉入紀錄'], ['ph',`上次過去病史${L.date?`（${L.date}）`:''}`, c.ph, '無上次住院資料'], ['dc',`上次出院原因${L.date?`（${L.date}）`:''}`, c.dc, '無上次住院資料']];
   const keys = [['婚姻狀況', L.marital], ['教育程度', L.edu], ['語言', L.lang], ['職業', L.job], ['發病經過'], ['過去病史'], ['睡眠時數'], ['宗教', L.religion], ['長期用藥'], ['主要照顧者']];
   const changed = ADL.filter(k => ST.tap[k] !== TAP[k].def).length;
-  return `<div style="display:flex;flex-direction:column;gap:8px">${refs.map(([k, t, v, none]) => `<div class="fold"><button data-ref="${k}"><span>${esc(t)}</span><em>${ST.refOpen[k]?'收起':'展開'}</em></button>${ST.refOpen[k] ? `<div class="v">${v ? esc(v) : `<span class="sub">${none}</span>`}</div>` : ''}</div>`).join('')}</div>
-    <div class="guide"><div class="h2" style="padding-bottom:4px">重點要問</div>${keys.map(([t, last], i) =>
-      `<div class="gi" style="min-height:54px"><div class="num" style="background:var(--teal);color:#fff;width:28px;height:28px;font-size:15px">${i+1}</div><div class="gl"><b style="font-size:22px">${t}</b></div>${last ? `<div class="pv">${esc(last)}</div><div class="tag last">上次</div>` : ''}</div>`).join('')}</div>
-    <div style="display:flex;flex-direction:column;gap:12px"><div><div class="h2">點選欄位</div><div class="sub">已選好預設值，看到不同再改</div></div>
-      ${['admit_way','air_special','wound','drain','eat_way','urine_way','stool_way'].map(tapBlock).join('')}
-      <div class="tap" style="border-bottom:none"><div class="l">日常生活自我照顧能力</div>
-        <button class="ch" id="adlToggle" style="display:flex;justify-content:space-between;align-items:center;padding:0 14px;background:var(--bg2)"><span>${changed ? `已修改 ${changed} 項` : '五項：支持性衛教'}</span><b style="color:var(--teal)">${ST.adlOpen ? '收起' : '展開修改'}</b></button>
-        ${ST.adlOpen ? ADL.map(tapBlock).join('') : ''}</div></div>
-    <div class="bodyx"><div class="big" style="color:var(--org)">其他都是：正常不用說，異常請說出來</div></div>`;
+  return zone('ref', refs.map(([k, t, v, none]) => `<div class="fold"><button data-ref="${k}"><span>${esc(t)}</span><em>${ST.refOpen[k]?'收起':'展開'}</em></button>${ST.refOpen[k] ? `<div class="v">${v ? esc(v) : `<span class="sub">${none}</span>`}</div>` : ''}</div>`).join(''), '病歷資料｜點標題展開') +
+    zone('ask', guide(keys.map(([t, last]) => g(t, null, null, last))), '詢問病人｜重點') +
+    zone('tap', `<div class="sub" style="padding-bottom:6px">已選好預設值，看到不同再改</div>` +
+      ['admit_way','air_special','wound','drain','eat_way','urine_way','stool_way'].map(tapBlock).join('') +
+      `<div class="tap" style="border-bottom:none"><div class="l">日常生活自我照顧能力</div>
+        <button class="ch" id="adlToggle" style="display:flex;justify-content:space-between;align-items:center;padding:0 14px"><span>${changed ? `已修改 ${changed} 項` : '五項：支持性衛教'}</span><b style="color:var(--pur)">${ST.adlOpen ? '收起' : '展開修改'}</b></button>
+        ${ST.adlOpen ? ADL.map(tapBlock).join('') : ''}</div>`) +
+    zone('look', '<div class="d" style="font-size:18px;color:var(--ink2)">其他欄位看過正常就不用說，異常才說出來</div>');
 }
 
 // ---------- 畫面 ----------
@@ -278,10 +338,24 @@ function render(){
   if(VIEW === 'upload' || VIEW === 'done') return a.innerHTML = uploadHTML();
   const P = pages(), total = P.length, ov = ST.mode === 'overview', p = P[ST.page];
   const title = ov ? '總覽' : p.title, small = !ov && p.small;
+  const pv = VIEW === 'preview';
+  const pageNo = '';
+  if(pv){   // 錄音前預覽：可以先翻每一頁、先點選，按「開始錄音」才開始
+    a.innerHTML = `<div class="pvbar">預覽中・還沒開始錄音</div>
+    <div class="hd"><button class="back" data-back>‹ 返回</button><div class="rec paused" style="margin-right:auto">${pageNo}</div>
+      <div class="seg"><button data-mode="page" class="${ov?'':'on'}">逐頁</button><button data-mode="overview" class="${ov?'on':''}">總覽</button></div></div>
+    <div class="tr"><div class="tt ${small?'s':''}">${title}</div><button class="stop go" data-startrec>開始錄音</button></div>
+    ${ov ? '' : `<div class="prog"><div class="bar">${P.map((_, i) => `<i class="${i < ST.page ? 'd' : i === ST.page ? 'c' : ''}"></i>`).join('')}</div><span>${ST.page+1} / ${total}</span></div>`}
+    <div class="body" id="body">${ov ? overview() : p.render()}</div>
+    <div class="ft">${ov ? `<button class="bt" data-back>返回</button><button class="bt red" data-startrec>開始錄音</button>`
+      : `<button class="bt" data-prev ${ST.page===0?'disabled':''}>上一頁</button>${ST.page===total-1 ? '<button class="bt red" data-startrec>開始錄音</button>' : '<button class="bt pri" data-next>下一頁</button>'}`}</div>`;
+    return;
+  }
   a.innerHTML = `${hiddenWarn ? '<div class="warnbar">剛才離開了錄音畫面，錄音可能中斷，請確認計時還在跑</div>' : ''}
-    <div class="hd"><div class="rec ${REC.paused?'paused':''}"><i></i><span id="timer">${fmt(elapsed())}</span>${ov ? '' : `<small>${ST.page+1}／${total}</small>`}</div>
+    <div class="hd"><div class="rec ${REC.paused?'paused':''}"><i></i><span id="timer">${fmt(elapsed())}</span>${pageNo}</div>
       <div class="seg"><button data-mode="page" class="${ov?'':'on'}">逐頁</button><button data-mode="overview" class="${ov?'on':''}">總覽</button></div></div>
     <div class="tr"><div class="tt ${small?'s':''}">${title}</div><button class="stop" data-end>結束錄音</button></div>
+    ${ov ? '' : `<div class="prog"><div class="bar">${P.map((_, i) => `<i class="${i < ST.page ? 'd' : i === ST.page ? 'c' : ''}"></i>`).join('')}</div><span>${ST.page+1} / ${total}</span></div>`}
     <div class="body" id="body">${ov ? overview() : p.render()}</div>
     <div class="ft">${ov ? `<button class="bt" data-pause>${REC.paused?'繼續錄音':'暫停'}</button><button class="bt red" data-end>結束錄音</button>`
       : `<button class="bt" data-prev ${ST.page===0?'disabled':''}>上一頁</button>${ST.page===total-1 ? '<button class="bt red" data-end>結束錄音</button>' : '<button class="bt pri" data-next>下一頁</button>'}`}</div>`;
@@ -314,10 +388,17 @@ function startHTML(){
       <label class="field" id="devWrap" style="${MIC.devices.length>1?'':'display:none'}">麥克風<select id="devSel">${MIC.devices.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId===MIC.deviceId?'selected':''}>${esc(d.label||'麥克風')}</option>`).join('')}</select></label>
       <button class="bt" id="micTest" style="height:52px;font-size:18px">${MIC.stream ? '重新測試' : '測試麥克風'}</button>
     </div>
-    <div class="field">問診畫面<div class="seg" style="width:100%"><button style="flex:1" data-pmode="page" class="${ST.mode==='page'?'on':''}">逐頁（新人）</button><button style="flex:1" data-pmode="overview" class="${ST.mode==='overview'?'on':''}">總覽（資深）</button></div></div>
+    <div class="field">評估畫面<div class="seg" style="width:100%"><button style="flex:1" data-pmode="page" class="${ST.mode==='page'?'on':''}">逐頁（新人）</button><button style="flex:1" data-pmode="overview" class="${ST.mode==='overview'?'on':''}">總覽（資深）</button></div></div>
+    <div class="card legend">
+      <b style="font-size:18px">畫面顏色怎麼看</b>
+      <div><span class="lg zref">病歷資料</span>只要看，不用問</div>
+      <div><span class="lg zask">詢問病人</span>開口問病人或家屬</div>
+      <div><span class="lg ztap">點選</span>看到了直接點，已先選好預設</div>
+      <div><span class="lg zlook">觀察評估</span>看過正常不用說，異常才口述</div>
+    </div>
     <div id="startErr"></div>
   </div>
-  <div class="ft"><button class="big-rec" id="startBtn"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#fff"/></svg>開始錄音</button></div>`;
+  <div class="ft" style="flex-direction:column"><button class="bt" id="previewBtn" style="flex:none;height:54px;font-size:18px">先看一遍頁面（不錄音）</button><button class="big-rec" id="startBtn"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#fff"/></svg>開始錄音</button></div>`;
 }
 function uploadHTML(){
   const u = UP;
@@ -355,6 +436,9 @@ $('app').addEventListener('click', async e => {
   if(t.id === 'cSave') return saveConn();
   if(t.id === 'micTest') return startMic();
   if(t.id === 'startBtn') return startRec();
+  if(t.id === 'previewBtn'){ ST.page = 0; ST.previewAt = ST.previewAt || Date.now(); stopMic(); VIEW = 'preview'; render(); $('body').scrollTop = 0; return; }
+  if(d.back !== undefined){ if(ST.previewAt){ ST.previewMs = (ST.previewMs||0) + (Date.now() - ST.previewAt); ST.previewAt = null; } VIEW = 'start'; return render(); }
+  if(d.startrec !== undefined){ if(ST.previewAt){ ST.previewMs = (ST.previewMs||0) + (Date.now() - ST.previewAt); ST.previewAt = null; } VIEW = 'start'; render(); return startRec(); }
   if(t.id === 'retry') return upload();
   if(t.id === 'dl') return downloadBlob();
   if(t.id === 'again'){ newSession(); VIEW = 'start'; return render(); }
@@ -488,7 +572,7 @@ function buildMeta(){
     page_log: ST.pageLog, pages_seen: [...new Set(ST.pageLog.map(x => x.view))].filter(v => v !== 'end'),
     phone_values: tap, phone_touched: Object.keys(ST.touched),
     his_text: hisText(c), his_last: c.last, admit_place: c.place || null,
-    channels: ST.channels, mic_label: ST.micLabel, ua: navigator.userAgent
+    preview_seconds: Math.round((ST.previewMs||0)/1000), channels: ST.channels, mic_label: ST.micLabel, ua: navigator.userAgent
   };
 }
 
