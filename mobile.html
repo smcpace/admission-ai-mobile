@@ -149,6 +149,31 @@ button,input,select{font-family:inherit}
 .legend{gap:8px}.legend div{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--ink2)}
 .lg{display:inline-block;min-width:84px;text-align:center;font-size:15px;font-weight:700;border-radius:10px;padding:5px 8px;background:var(--zbg);color:var(--zt)}
 .lg{background:#fff;border:2px solid var(--zbd)}.lg.zref{--zbd:#C4CDD1;--zt:#2C373B}.lg.zask{--zbd:#C9DFF7;background:#C9DFF7;--zt:#0C447C}.lg.ztap{--zbd:#AFA9EC;--zt:#3C3489}.lg.zlook{--zbd:#EF9F27;--zt:#633806}
+.tap .l .pls{font-size:15px;color:var(--mut);font-weight:400;margin-left:8px}
+.ch.sc{font-size:22px;font-weight:700}
+.scale{position:relative;display:flex;justify-content:space-between;font-size:15px;color:var(--zt);padding-top:16px}
+.scale i{position:absolute;left:0;right:0;top:2px;height:8px;border-radius:4px;background:linear-gradient(90deg,#BFE3F2,#3FA0C8 20%,#4CA64C 40%,#F2C230 60%,#F08A24 80%,#D93025)}
+.ch.area{position:relative;font-size:18px;padding:0 2px}
+.ch.area.open{border:2px solid #534AB7;color:#3C3489;font-weight:700}
+.ch.area.has{background:#EEEBFC}
+.ch.area em{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#534AB7;color:#fff;font-style:normal;font-size:13px;line-height:22px}
+.sub2{background:#F6F5FE;border:2px solid #534AB7;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.sub2h{font-size:17px;font-weight:700;color:#3C3489}
+.picked{font-size:17px;color:#3C3489;line-height:1.5}
+.urow{display:flex;flex-direction:column;gap:6px}
+.urow>span{font-size:17px;color:var(--mut)}
+.ptxt{height:48px;border:1px solid var(--bd);border-radius:12px;padding:0 12px;font-size:17px;background:#fff;color:var(--ink)}
+.zone .wrap .ch{min-height:50px;font-size:19px}
+/* 平板（寬度 700px 以上）：畫面放寬，手機不受影響 */
+@media (min-width:700px){
+  .app{max-width:780px;box-shadow:0 0 0 1px #E1E6E8}
+  .body{padding:0 24px 24px}
+  .tr,.prog{padding-left:24px;padding-right:24px}
+  .hd,.ft{padding-left:24px;padding-right:24px}
+  .grid.scores{grid-template-columns:repeat(11,minmax(0,1fr))!important}
+  .grid.areas{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+  .sheet,.mask .sheet{max-width:780px}
+}
 </style>
 </head>
 <body>
@@ -224,6 +249,32 @@ const TAP = {
 const AIR_ITEMS = ['氣切','氣管插管','呼吸輔助器','全喉切除','氧氣治療'];
 const ADL = ['adl_eat','adl_dress','adl_bath','adl_bed','adl_general'];
 
+// ---------- 疼痛（PQRSU，自家疼痛功能的選項；預設無疼痛，點「有」才展開） ----------
+const PAIN_R = {
+  '頭部':['左顳','右顳','後腦杓','頭頂','前額'],
+  '臉部':['左臉頰','右臉頰','鼻樑','左鼻孔','右鼻孔','下巴'],
+  '眼睛':['左眼','右眼','左眉','右眉','左眼皮','右眼皮'],
+  '耳朵':['左耳','右耳'],
+  '口腔':['左頰','右頰','上顎','下顎','咽喉','左舌','右舌','舌上','舌下','右嘴角','左嘴角','上唇','下唇'],
+  '頸部':['左頸','右頸','頸前','頸後'],
+  '肩膀':['左肩','右肩'],
+  '背部':['左肩胛','右肩胛','上背','脊椎','下背'],
+  '腰部':['左腰','右腰','正中'],
+  '手部':['左上臂','右上臂','左前臂','右前臂','左手掌','右手掌','左手背','右手背','左手腕','右手腕','左拇指','左食指','左中指','左無名指','左小指','右拇指','右食指','右中指','右無名指','右小指'],
+  '下肢':['左大腿','右大腿','左髖骨','右髖骨','左膝','右膝','左小腿','右小腿','左足踝內側','左足踝外側','右足踝內側','右足踝外側','左足背','右足背','左腳底','右腳底','左腳拇趾','左腳食趾','左腳中趾','左腳無名趾','左腳小趾','右腳拇趾','右腳食趾','右腳中趾','右腳無名趾','右腳小趾'],
+  '胸部':['左胸','右胸','左肋','右肋','縱膈腔','左鎖骨','右鎖骨','左乳','右乳','劍突'],
+  '腹部':['胃部','左上腹','右上腹','左下腹','右下腹','肚臍周圍','上腹','下腹','子宮'],
+  '會陰':['恥骨上聯合','左上陰唇','右上陰唇','左小陰唇','右小陰唇','陰道','尿道口','龜頭','陰莖','左側睪丸','右側睪丸'],
+  '臀部':['左臀','右臀','尾骨','肛門口']
+};
+const PAIN_Q = ['刺痛','刀割痛','鈍痛','悶痛','抽痛','壓痛','燒灼痛','感覺異常痛','戳痛','酸痛','脹痛','絞痛'];
+const PAIN_RELIEF = ['按摩','熱敷','冷敷','不動','不碰觸','翻身'];
+const PAIN_WORSE = ['按摩','移動','碰觸','咳嗽','進食','活動受限'];
+const PAIN_U = [['睡眠',['不易入睡','睡眠中斷','沒有睡飽']],['一般活動',['無法久坐','無法久站','沒有走動']],['食慾',['無法進食','食慾減少','禁食中']],
+  ['注意力',['無法集中','恍神']],['情緒',['憤怒','哭泣','憂鬱','焦慮','自殺意圖']],['人際關係',['暴躁','易怒','不安','冷淡']]];
+const PAIN_CAUSE = [['疾病',['骨頭轉移','神經浸潤','腫瘤壓迫','阻塞','牽扯','輻射']],['治療',['手術','化學治療','放射線治療','檢查','侵入性治療']]];
+const newPain = () => ({ has:'無', s:'', r:[], rOpen:null, q:[], relief:[], worse:[], cause:[], u:[], txt:{} });
+
 // ---------- 狀態 ----------
 let CONN = { url: LS.get('url', (window.APP_CONFIG||{}).API_URL || ''), pass: LS.get('pass','') };
 let ST = null;           // 這一次錄音的所有狀態
@@ -231,7 +282,7 @@ let VIEW = 'setup';      // setup | start | rec | upload | done
 function newSession(){
   const v = {}; Object.keys(TAP).forEach(k => v[k] = TAP[k].def);
   ST = { caseId: LS.get('caseId','S04'), nurse: LS.get('nurse',''), mode: LS.get('mode','page'), page: 0,
-    tap: v, airItems: [], touched: {}, pageLog: [], adlOpen: false, refOpen: {},
+    tap: v, airItems: [], pain: newPain(), touched: {}, pageLog: [], adlOpen: false, refOpen: {},
     startedAt: null, endedAt: null, recSec: 0, channels: null, jobId: null };
 }
 
@@ -276,6 +327,7 @@ function pages(){
    {key:'activity', title:'活動休息', render: () =>
      zone('ask', guide([g('睡眠型態', '有無失眠、是否服藥助睡'), g('每天約睡幾小時', '必填，沒有預設值', 'must')])) +
      zone('look', chips(['四肢','可動性','活動意願'], '沒說的維持預設「正常／主動」'))},
+   {key:'pain', title:'疼痛', render: () => painHTML()},
    {key:'social', title:'社會互動', render: () =>
      zone('ask', guide([g('宗教信仰', null, null, L.religion), g('居住狀況', '居家／獨居／機構', null, L.living)])) +
      zone('look', chips(['人際互動'], '沒說的維持預設「友善」'))},
@@ -314,6 +366,66 @@ function tapBlock(k){
     f.options.map(o => `<button class="ch ${v===o?'on':''}" data-tap="${k}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>${extra}</div>`;
 }
 
+// ---------- 疼痛頁 ----------
+const pon = (grp, v) => ST.pain[grp].includes(v);
+const pbtn = (grp, v, label) => `<button class="ch ${pon(grp, v)?'on':''}" data-pg="${grp}" data-v="${esc(v)}">${esc(label ?? v)}</button>`;
+const ptxt = (k, ph) => `<input class="ptxt" data-ptxt="${k}" value="${esc(ST.pain.txt[k]||'')}" placeholder="${esc(ph||'其它（需要時才填）')}">`;
+const pl = (t, sub) => `<div class="l">${esc(t)}${sub ? `<span class="pls">${esc(sub)}</span>` : ''}</div>`;
+function painHTML(){
+  const P = ST.pain, has = P.has === '有';
+  const head = `<div class="tap">${pl('有沒有疼痛')}<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${
+    ['無','有'].map(o => `<button class="ch ${P.has===o?'on':''}" data-phas="${o}">${o}</button>`).join('')}</div>${
+    has ? '' : '<div class="d" style="padding-top:2px">已先選好「無」。病人說有疼痛，點「有」就會展開完整的疼痛評估</div>'}</div>`;
+  if(!has) return zone('tap', head, '點選｜問病人');
+  // S 強度
+  const nums = [...Array(11).keys()].map(String);
+  const sHTML = `<div class="tap">${pl('幾分', '強度 S')}
+    <div class="grid scores" style="grid-template-columns:repeat(6,minmax(0,1fr))">${nums.map(n => `<button class="ch sc ${P.s===n?'on':''}" data-ps="${n}">${n}</button>`).join('')}</div>
+    <div class="scale"><i></i><span>0 不痛</span><span>10 最痛</span></div>
+    <button class="ch ${P.s==='無法量化'?'on':''}" data-ps="無法量化">無法量化</button>
+    ${P.s === '0' ? '<div class="hint">有疼痛但選了 0 分，請再確認</div>' : ''}${ptxt('s')}</div>`;
+  // R 部位：先點大類，再點細項
+  const cnt = a => P.r.filter(x => x.startsWith(a+':')).length;
+  const rHTML = `<div class="tap">${pl('哪裡痛', '部位 R・先點大類再點細項')}
+    <div class="grid areas" style="grid-template-columns:repeat(4,minmax(0,1fr))">${Object.keys(PAIN_R).map(a =>
+      `<button class="ch area ${P.rOpen===a?'open':''} ${cnt(a)?'has':''}" data-parea="${a}">${a}${cnt(a)?`<em>${cnt(a)}</em>`:''}</button>`).join('')}</div>
+    ${P.rOpen ? `<div class="sub2"><div class="sub2h">${esc(P.rOpen)}</div><div class="wrap">${PAIN_R[P.rOpen].map(x => pbtn('r', P.rOpen+':'+x, x)).join('')}</div></div>` : ''}
+    ${P.r.length ? `<div class="picked">已選：${P.r.map(x => esc(x.split(':')[1])).join('、')}</div>` : ''}${ptxt('r')}</div>`;
+  // Q 性質
+  const qHTML = `<div class="tap">${pl('怎麼痛', '性質 Q・可複選')}<div class="wrap">${PAIN_Q.map(x => pbtn('q', x)).join('')}</div>
+    <div class="wrap">${pbtn('q','無')}${pbtn('q','無法說出')}</div>${ptxt('q')}</div>`;
+  // P 緩解／加劇
+  const pHTML = `<div class="tap">${pl('什麼會比較好', '緩解 P')}<div class="wrap">${PAIN_RELIEF.map(x => pbtn('relief', x)).join('')}</div></div>
+    <div class="tap">${pl('什麼會更痛', '加劇 P')}<div class="wrap">${PAIN_WORSE.map(x => pbtn('worse', x)).join('')}</div></div>`;
+  // U 影響
+  const uHTML = `<div class="tap">${pl('對生活的影響', '影響 U・可複選')}${PAIN_U.map(([row, items]) =>
+      `<div class="urow"><span>${row}</span><div class="wrap">${items.map(x => pbtn('u', row+':'+x, x)).join('')}</div></div>`).join('')}
+    <div class="wrap">${pbtn('u','無')}</div>${ptxt('u', '其它：病人對疼痛的特殊表達方式')}</div>`;
+  // 疼痛原因（護理人員判斷）
+  const cHTML = PAIN_CAUSE.map(([grp, items]) => `<div class="tap">${pl(grp)}<div class="wrap">${items.map(x => pbtn('cause', grp+':'+x, x)).join('')}</div></div>`).join('') +
+    `<div class="tap"><div class="wrap">${pbtn('cause','心理因素')}${pbtn('cause','靈性因素')}</div></div>
+     <div class="tap"><div class="wrap">${pbtn('cause','暫時無法評估')}</div><div class="d" style="padding-top:2px">選「暫時無法評估」會清掉緩解、加劇和疼痛原因</div>${ptxt('p')}</div>`;
+  return zone('tap', head + sHTML + rHTML + qHTML + pHTML + uHTML, '點選｜問病人') + zone('tap', cHTML, '點選｜護理人員判斷・疼痛原因');
+}
+function painTap(grp, v){
+  const P = ST.pain, ex = {q:['無','無法說出'], u:['無'], cause:['暫時無法評估']}[grp] || [];
+  const arr = P[grp], i = arr.indexOf(v);
+  if(i >= 0){ arr.splice(i, 1); return; }
+  if(ex.includes(v)){
+    P[grp] = [v];
+    if(v === '暫時無法評估'){ P.relief = []; P.worse = []; }
+    return;
+  }
+  P[grp] = arr.filter(x => !ex.includes(x)); P[grp].push(v);
+  if(grp === 'relief' || grp === 'worse') P.cause = P.cause.filter(x => x !== '暫時無法評估');
+}
+function painOut(){   // 給桌機帶入的格式
+  const P = ST.pain;
+  if(P.has !== '有') return { has:'無' };
+  const split = (arr) => arr.reduce((o, x) => { const [k, v] = x.includes(':') ? x.split(':') : ['', x]; (o[k] = o[k] || []).push(v); return o; }, {});
+  return { has:'有', S:P.s, R:split(P.r), Q:P.q.slice(), P_relief:P.relief.slice(), P_worse:P.worse.slice(), P_cause:split(P.cause), U:split(P.u), other:Object.assign({}, P.txt) };
+}
+
 // ---------- 總覽模式 ----------
 function overview(){
   const c = caseOf(ST.caseId), L = c.last || {};
@@ -327,6 +439,7 @@ function overview(){
       `<div class="tap" style="border-bottom:none"><div class="l">日常生活自我照顧能力</div>
         <button class="ch" id="adlToggle" style="display:flex;justify-content:space-between;align-items:center;padding:0 14px"><span>${changed ? `已修改 ${changed} 項` : '五項：支持性衛教'}</span><b style="color:var(--pur)">${ST.adlOpen ? '收起' : '展開修改'}</b></button>
         ${ST.adlOpen ? ADL.map(tapBlock).join('') : ''}</div>`) +
+    painHTML() +
     zone('look', '<div class="d" style="font-size:18px;color:var(--ink2)">其他欄位看過正常就不用說，異常才說出來</div>');
 }
 
@@ -423,6 +536,10 @@ $('app').addEventListener('click', async e => {
   const d = t.dataset;
   if(d.tap){ ST.tap[d.tap] = d.v; ST.touched[d.tap] = true; if(d.tap==='air_special' && d.v==='無') ST.airItems = []; return keepScroll(render); }
   if(d.air){ const i = ST.airItems.indexOf(d.air); i<0 ? ST.airItems.push(d.air) : ST.airItems.splice(i,1); ST.touched.air_special = true; return keepScroll(render); }
+  if(d.phas){ if(d.phas === '無') ST.pain = newPain(); ST.pain.has = d.phas; ST.touched.pain = true; return keepScroll(render); }
+  if(d.ps){ ST.pain.s = ST.pain.s === d.ps ? '' : d.ps; ST.touched.pain = true; return keepScroll(render); }
+  if(d.parea){ ST.pain.rOpen = ST.pain.rOpen === d.parea ? null : d.parea; return keepScroll(render); }
+  if(d.pg){ painTap(d.pg, d.v); ST.touched.pain = true; return keepScroll(render); }
   if(d.ref){ ST.refOpen[d.ref] = !ST.refOpen[d.ref]; return keepScroll(render); }
   if(t.id === 'adlToggle'){ ST.adlOpen = !ST.adlOpen; return keepScroll(render); }
   if(d.mode){ if(d.mode !== ST.mode){ ST.mode = d.mode; LS.set('mode', d.mode); logPage(); render(); $('body').scrollTop = 0; } return; }
@@ -447,7 +564,7 @@ $('app').addEventListener('change', e => {
   if(e.target.id === 'caseSel'){ ST.caseId = e.target.value; LS.set('caseId', ST.caseId); }
   if(e.target.id === 'devSel'){ MIC.deviceId = e.target.value; startMic(); }
 });
-$('app').addEventListener('input', e => { if(e.target.id === 'nurseIn'){ ST.nurse = e.target.value.trim(); LS.set('nurse', ST.nurse); } });
+$('app').addEventListener('input', e => { if(e.target.dataset.ptxt){ ST.pain.txt[e.target.dataset.ptxt] = e.target.value; ST.touched.pain = true; return; } if(e.target.id === 'nurseIn'){ ST.nurse = e.target.value.trim(); LS.set('nurse', ST.nurse); } });
 $('endNo').onclick = () => $('mEnd').classList.remove('show');
 $('endYes').onclick = () => { $('mEnd').classList.remove('show'); stopRec(); };
 
@@ -566,6 +683,7 @@ function buildMeta(){
   const c = caseOf(ST.caseId);
   const tap = Object.assign({}, ST.tap);
   if(tap.air_special === '有') tap.air_special_items = ST.airItems.slice();
+  tap.pain = painOut();
   return {
     case_id: ST.caseId, case_name: c.name, dept: c.dept || '', nurse_id: ST.nurse, mode_final: ST.mode,
     started_at: ST.startedAt, ended_at: ST.endedAt, record_seconds: ST.recSec,
