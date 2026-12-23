@@ -498,6 +498,7 @@ function startHTML(){
       <div class="sub">請兩人各說一句話，看音量條有沒有動。</div>
       <div class="meter"><span>左／護</span><div><i id="mL"></i></div></div>
       <div class="meter p"><span>右／病</span><div><i id="mR"></i></div></div>
+      <div class="sub" id="volHint" style="min-height:22px"></div>
       <label class="field" id="devWrap" style="${MIC.devices.length>1?'':'display:none'}">麥克風<select id="devSel">${MIC.devices.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId===MIC.deviceId?'selected':''}>${esc(d.label||'麥克風')}</option>`).join('')}</select></label>
       <button class="bt" id="micTest" style="height:52px;font-size:18px">${MIC.stream ? '重新測試' : '測試麥克風'}</button>
     </div>
@@ -594,11 +595,14 @@ async function saveConn(){
 }
 
 // ---------- 麥克風測試 ----------
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const MIC = { stream:null, ctx:null, raf:null, devices:[], deviceId: LS.get('deviceId','') };
 function audioConstraints(){
   // 關掉降噪、回音消除（避免病人那一軌被當成雜音壓掉）；打開自動增益：
   // 實測不開時錄音只有約 -50 dB，太小聲，Whisper 會漏掉整段或亂編
-  const a = { channelCount:{ ideal:2 }, echoCancellation:false, noiseSuppression:false, autoGainControl:true };
+  // iPhone：關掉回音消除時 iOS 會改成「量測模式」，完全不放大，錄出來非常小聲；所以 iPhone 打開語音處理
+  const a = IS_IOS ? { echoCancellation:true, noiseSuppression:true, autoGainControl:true }
+    : { channelCount:{ ideal:2 }, echoCancellation:false, noiseSuppression:false, autoGainControl:true };
   if(MIC.deviceId) a.deviceId = { exact: MIC.deviceId };
   return { audio: a };
 }
@@ -627,10 +631,15 @@ function meterLoop(stream, idL, idR, onCh){
   const sp = ctx.createChannelSplitter(2), aL = ctx.createAnalyser(), aR = ctx.createAnalyser();
   aL.fftSize = aR.fftSize = 512; src.connect(sp); sp.connect(aL, 0); sp.connect(aR, n >= 2 ? 1 : 0);
   const bL = new Uint8Array(512), bR = new Uint8Array(512);
-  const peak = b => { let m = 0; for(const x of b) m = Math.max(m, Math.abs(x-128)); return Math.min(100, m/1.1); };
+  // 音量條用分貝刻度（-60～0 dB）：講話時到一半左右就夠
+  const db = b => { let m = 0; for(const x of b) m = Math.max(m, Math.abs(x-128)); return m ? 20*Math.log10(m/128) : -99; };
+  const pct = d => Math.max(0, Math.min(100, (d + 60) / 60 * 100));
   if(onCh) onCh(n);
+  let best = -99, since = Date.now();
   const loop = () => { aL.getByteTimeDomainData(bL); aR.getByteTimeDomainData(bR);
-    const L = $(idL), R = $(idR); if(L) L.style.width = peak(bL)+'%'; if(R) R.style.width = peak(bR)+'%';
+    const dL = db(bL), dR = db(bR), L = $(idL), R = $(idR); if(L) L.style.width = pct(dL)+'%'; if(R) R.style.width = pct(dR)+'%';
+    best = Math.max(best, dL, dR);
+    if(Date.now() - since > 1500){ const h = $('volHint'); if(h){ h.innerHTML = best < -40 ? '<span style="color:var(--red)">聲音太小：手機靠近一點，或確認麥克風沒被擋住</span>' : best < -25 ? '音量可以' : '<span class="ok">音量很好</span>'; } best = -99; since = Date.now(); }
     MIC.raf = requestAnimationFrame(loop); };
   loop();
 }
@@ -664,14 +673,13 @@ async function startRec(){
   try{ REC.actx = new (window.AudioContext || window.webkitAudioContext)(); if(REC.actx.state === 'suspended') await REC.actx.resume();
     const src = REC.actx.createMediaStreamSource(MIC.stream);
     REC.an = REC.actx.createAnalyser(); REC.an.fftSize = 1024; src.connect(REC.an);
-    if(!s.autoGainControl){
-      const comp = REC.actx.createDynamicsCompressor();
-      comp.threshold.value = -45; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.3;
-      const g = REC.actx.createGain(); g.gain.value = 10;   // 約 +20 dB
-      const dest = REC.actx.createMediaStreamDestination();
-      src.connect(comp); comp.connect(g); g.connect(dest);
-      REC.recStream = dest.stream; ST.gain = 10;
-    }
+    // 音量拉平：小聲的放大約 20 dB、大聲的壓下來，不管手機自己的增益怎樣，錄出來都在 Whisper 好辨識的範圍
+    const comp = REC.actx.createDynamicsCompressor();
+    comp.threshold.value = -45; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.3;
+    const g = REC.actx.createGain(); g.gain.value = 10;
+    const dest = REC.actx.createMediaStreamDestination();
+    src.connect(comp); comp.connect(g); g.connect(dest);
+    REC.recStream = dest.stream; ST.gain = 10;
   }catch(e){ REC.an = null; REC.recStream = MIC.stream; }
   ST.agc = !!s.autoGainControl;
   REC.sid = 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
