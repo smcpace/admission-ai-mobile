@@ -406,7 +406,7 @@ const HINTS = {
   stool_way:'自己解大便→正常；有人工肛門→人工肛門',
   stool_type:'僅在有異常時填寫。病人表示排便正常時，本欄填「未取得」（[]），由大便方式欄記錄',
   sleep:'睡不好、睡不著→失眠；要吃安眠藥才睡得著→服藥助睡；睡得好→正常',
-  sleep_hours:'每天大約睡幾個小時，填數字。病人說範圍時（如「六到八小時」）取中間值，並在 notes 寫「病人陳述：六到八小時」；小於 4 或大於 12 時 notes 寫「數值需確認」',
+  sleep_hours:'每天大約睡幾個小時，填數字。病人說範圍時（如「六到八小時」）直接取最大值（填 8），不用寫 notes',
   religion:'拜拜、拜祖先、拜神明→民間信仰；伊斯蘭教與回教同義，填回教',
   living:'需明確陳述居住安排，提及家人陪同就醫不等於同住。和家人同住→居家；一個人住→獨居；住安養院、護理之家→機構',
   long_med:'指規則服用三個月以上之藥物（如血壓藥、血糖藥）。短期用藥（感冒藥、抗生素）不列入，保健食品不列入',
@@ -474,7 +474,7 @@ function ctl(f, inReview){
   if(f.type==='checkbox') return f.options.map(o=>`<label class="opt"><input type="checkbox" name="${name}" value="${esc(o)}" ${(v||[]).includes(o)?'checked':''}>${esc(o)}</label>`).join('');
   if(f.type==='select') return `<select name="${name}"><option value=""></option>${f.options.map(o=>`<option ${v===o?'selected':''}>${o}</option>`).join('')}</select>`;
   if(f.type==='text') return `<input type="text" name="${name}" value="${esc(v)}" style="${f.wide?'flex:1;min-width:240px':'width:160px'}">`;
-  if(f.type==='number') return `<input type="number" name="${name}" value="${esc(v)}" style="width:80px">${f.unit?` ${f.unit}`:''}`;
+  if(f.type==='number') return `<input type="number" step="any" name="${name}" value="${esc(v)}" style="width:80px">${f.unit?` ${f.unit}`:''}`;
   if(f.type==='textarea') return `<textarea name="${name}">${esc(v)}</textarea>`;
   return '';
 }
@@ -1367,7 +1367,6 @@ function openReview(silent){
 function noteFor(id, ex){
   const n = [ex.notes?.[id]].filter(Boolean);
   const v = ex.values[id];
-  if(id==='sleep_hours' && typeof v==='number' && (v<4 || v>12) && !n.join('').includes('數值需確認')) n.push('數值需確認');
   return n.join('；');
 }
 function same(a,b){ return JSON.stringify(Array.isArray(a)?[...a].sort():a)===JSON.stringify(Array.isArray(b)?[...b].sort():b); }
