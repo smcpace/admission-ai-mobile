@@ -465,7 +465,7 @@ function render(){
     return;
   }
   a.innerHTML = `${hiddenWarn ? '<div class="warnbar">剛才離開了錄音畫面，錄音可能中斷，請確認計時還在跑</div>' : ''}
-    <div class="hd"><div class="rec ${REC.paused?'paused':''}"><i></i><span id="timer">${fmt(elapsed())}</span>${pageNo}</div>
+    <div class="hd"><div class="rec ${REC.paused?'paused':''}"><i></i><span id="timer">${fmt(elapsed())}</span><small id="segInfo">${REC.total ? `已傳 ${REC.sent.size}/${REC.total} 段` : ''}</small>${pageNo}</div>
       <div class="seg"><button data-mode="page" class="${ov?'':'on'}">逐頁</button><button data-mode="overview" class="${ov?'on':''}">總覽</button></div></div>
     <div class="tr"><div class="tt ${small?'s':''}">${title}</div><button class="stop" data-end>結束錄音</button></div>
     ${ov ? '' : `<div class="prog"><div class="bar">${P.map((_, i) => `<i class="${i < ST.page ? 'd' : i === ST.page ? 'c' : ''}"></i>`).join('')}</div><span>${ST.page+1} / ${total}</span></div>`}
@@ -519,9 +519,9 @@ function uploadHTML(){
   return `<div class="hd"><div style="font-size:16px;color:var(--mut)">${esc(caseOf(ST.caseId).name)}｜錄音 ${fmt(ST.recSec*1000)}</div></div>
   <div class="tr"><div class="tt">${VIEW==='done' ? (u.aiDone ? '處理完成' : '錄音已上傳') : (u.sent ? 'AI 處理中' : '上傳中')}</div></div>
   <div class="body">
-    <div class="card steps">${row(u.saved?'done':'doing', '錄音存在手機（暫存）')}${row(u.sent?'done':(u.err?'todo':'doing'), '上傳到伺服器')}${row(u.aiDone?'done':(u.sent && !u.aiErr && !u.demo ? 'doing' : 'todo'), '語音轉文字＋AI 整理' + (u.sent && !u.aiDone && !u.aiErr && !u.demo ? `（${u.aiSec||0} 秒）` : ''))}</div>
+    <div class="card steps">${row(u.saved?'done':'doing', '錄音存在手機（暫存）')}${row(u.sent?'done':(u.err?'todo':'doing'), `上傳到伺服器${REC.total ? `（${REC.sent.size}/${REC.total} 段）` : ''}`)}${row(u.aiDone?'done':(u.sent && !u.aiErr && !u.demo ? 'doing' : 'todo'), '合併逐字稿＋AI 整理' + (u.sent && !u.aiDone && !u.aiErr && !u.demo ? `（${u.aiSec||0} 秒）` : ''))}</div>
     ${u.err ? `<div class="err">${esc(u.err)}</div>` : ''}
-    ${u.sent && !u.aiDone && !u.aiErr && !u.demo ? '<div class="sub">處理中，大約 1～2 分鐘。離開這頁不會中斷處理。</div>' : ''}
+    ${u.sent && !u.aiDone && !u.aiErr && !u.demo ? '<div class="sub">處理中，大約 30 秒～1 分鐘。離開這頁不會中斷處理。</div>' : ''}
     ${u.aiErr ? `<div class="err">AI 整理失敗：${esc(u.aiErr)}\n錄音已經上傳，可以在桌機按「重新處理」。</div>` : ''}
     ${VIEW==='done' ? `<div class="next"><div class="gh">下一步</div><b>回到桌機，開啟入院評估，按「帶入手機錄音」</b><div class="sub">${u.aiDone ? 'AI 已整理完成，可以直接帶入。' : '桌機會顯示這筆的處理狀態。'}</div></div>
       <div class="sub">${u.demo ? '（未連線：這次錄音沒有上傳，只是走一遍流程）' : '手機上的錄音暫存已清除。'}</div>` : ''}
@@ -634,10 +634,22 @@ function meterLoop(stream, idL, idR, onCh){
   loop();
 }
 
-// ---------- 錄音 ----------
-const REC = { mr:null, chunks:[], t0:0, acc:0, paused:false, tick:null, wake:null, blob:null, mime:'' };
+// ---------- 錄音（邊錄邊轉：每段約 1 分鐘，在講話的空檔切開，錄完一段就上傳轉文字） ----------
+// 為什麼要分段：整段一次轉，Whisper 一旦在某處亂編（照抄提示、重複句子），後面常常整段跟著錯；
+// 分段各自轉，一段出錯不會連累其他段，錄完時也只剩最後一段要等。
+const SEG_MIN = 55, SEG_MAX = 75;   // 秒：55 秒後找講話空檔切，最晚 75 秒一定切
+const REC = { mr:null, parts:[], t0:0, acc:0, paused:false, tick:null, wake:null, mime:'', sid:'', seg:0, segAcc:0, segT0:0, segStart:0,
+  q:[], sent:new Set(), failed:new Set(), uploading:false, an:null, actx:null, quietSince:0, total:0, segs:[] };
 const elapsed = () => REC.acc + (REC.paused || !REC.t0 ? 0 : Date.now() - REC.t0);
+const segElapsed = () => REC.segAcc + (REC.paused || !REC.segT0 ? 0 : Date.now() - REC.segT0);
 function fmt(ms){ const s = Math.floor(ms/1000); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+function newRecorder(){
+  const mr = new MediaRecorder(MIC.stream, REC.mime ? { mimeType: REC.mime, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 });
+  const parts = []; mr.ondataavailable = ev => { if(ev.data.size) parts.push(ev.data); };
+  mr._parts = parts; mr._idx = REC.seg; mr._start = Math.round(elapsed()/1000);
+  mr.start(1000);
+  return mr;
+}
 async function startRec(){
   if(!ST.nurse){ $('startErr').innerHTML = '<div class="err">請先填護理師代號</div>'; $('nurseIn').focus(); return; }
   try{ if(!MIC.stream) MIC.stream = await getStream(); }
@@ -645,39 +657,87 @@ async function startRec(){
   cancelAnimationFrame(MIC.raf); if(MIC.ctx){ MIC.ctx.close().catch(()=>{}); MIC.ctx = null; }
   const tr = MIC.stream.getAudioTracks()[0], s = tr.getSettings ? tr.getSettings() : {};
   ST.channels = s.channelCount || null; ST.micLabel = tr.label || '';
-  const mt = ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
-  REC.mime = mt; REC.chunks = [];
-  REC.mr = new MediaRecorder(MIC.stream, mt ? { mimeType: mt, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 });
-  REC.mr.ondataavailable = ev => { if(ev.data.size){ REC.chunks.push(ev.data); } };
-  REC.mr.start(1000);
-  REC.acc = 0; REC.t0 = Date.now(); REC.paused = false;
+  REC.mime = ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  // 音量偵測：找講話的空檔切段
+  try{ REC.actx = new (window.AudioContext || window.webkitAudioContext)(); const src = REC.actx.createMediaStreamSource(MIC.stream);
+    REC.an = REC.actx.createAnalyser(); REC.an.fftSize = 1024; src.connect(REC.an); }catch(e){ REC.an = null; }
+  REC.sid = 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  REC.seg = 0; REC.q = []; REC.sent = new Set(); REC.failed = new Set(); REC.total = 0; REC.segs = [];
+  REC.acc = 0; REC.t0 = Date.now(); REC.paused = false; REC.segAcc = 0; REC.segT0 = Date.now();
+  REC.mr = newRecorder();
   ST.startedAt = new Date().toISOString(); ST.page = 0; ST.pageLog = [];
+  await idbPut('sess', { sid: REC.sid, meta: buildMeta(), saved: Date.now(), done: false });
   VIEW = 'rec'; logPage(); render();
-  REC.tick = setInterval(() => { const el = $('timer'); if(el) el.textContent = fmt(elapsed()); }, 500);
-  REC.backup = setInterval(backupChunks, 15000);
+  REC.tick = setInterval(recTick, 250);
   wakeLock();
+}
+function quiet(){
+  if(!REC.an) return true;
+  const b = new Uint8Array(REC.an.fftSize); REC.an.getByteTimeDomainData(b);
+  let m = 0; for(const x of b) m = Math.max(m, Math.abs(x-128));
+  return m < 10;
+}
+function recTick(){
+  const el = $('timer'); if(el) el.textContent = fmt(elapsed());
+  const si = $('segInfo'); if(si) si.textContent = REC.total ? `已傳 ${REC.sent.size}/${REC.total} 段` : '';
+  if(!REC.mr || REC.paused) return;
+  const t = segElapsed()/1000;
+  if(t < SEG_MIN) { REC.quietSince = 0; return; }
+  if(quiet()){ if(!REC.quietSince) REC.quietSince = Date.now(); } else REC.quietSince = 0;
+  if(t >= SEG_MAX || (REC.quietSince && Date.now() - REC.quietSince > 350)) cutSegment();
+}
+// 切段：先開新的錄音器再停舊的，兩段之間不會漏掉聲音
+function cutSegment(final){
+  const old = REC.mr; if(!old) return Promise.resolve();
+  const dur = Math.round(segElapsed()/1000);
+  if(!final){ REC.seg++; REC.segAcc = 0; REC.segT0 = Date.now(); REC.quietSince = 0; REC.mr = newRecorder(); }
+  return new Promise(done => {
+    old.onstop = async () => {
+      const blob = new Blob(old._parts, { type: (old.mimeType || REC.mime || 'audio/webm').split(';')[0] });
+      const seg = { idx: old._idx, start: old._start, dur, mime: blob.type || 'audio/webm' };
+      REC.total = Math.max(REC.total, old._idx + 1); REC.segs[old._idx] = seg;
+      await idbPut(`seg:${REC.sid}:${old._idx}`, Object.assign({ blob }, seg));
+      REC.q.push(old._idx); pumpUploads(); done();
+    };
+    try{ old.stop(); }catch(e){ old.onstop(); }
+  });
+}
+// 一段一段依序上傳；失敗的留在手機，最後再補傳
+async function pumpUploads(){
+  if(REC.uploading) return; REC.uploading = true;
+  try{
+    while(REC.q.length){
+      const idx = REC.q.shift(); if(REC.sent.has(idx)) continue;
+      const it = await idbGet(`seg:${REC.sid}:${idx}`); if(!it) continue;
+      if(!CONN.url || !CONN.pass){ REC.sent.add(idx); continue; }
+      try{
+        await api('mChunk', { sid: REC.sid, idx, start: it.start, dur: it.dur, mime: it.mime, dept: caseOf(ST.caseId).dept || '',
+          fname: `${REC.sid}_${String(idx).padStart(2,'0')}.${/mp4/.test(it.mime)?'m4a':'webm'}`, audio: await toB64(it.blob) });
+        REC.sent.add(idx); REC.failed.delete(idx);
+      }catch(e){ REC.failed.add(idx); REC.lastErr = e.message; }
+      if(VIEW === 'upload') render();
+    }
+  } finally { REC.uploading = false; }
 }
 function togglePause(){
   if(!REC.mr) return;
-  if(!REC.paused){ REC.mr.pause(); REC.acc += Date.now() - REC.t0; REC.paused = true; }
-  else { REC.mr.resume(); REC.t0 = Date.now(); REC.paused = false; }
+  if(!REC.paused){ REC.mr.pause(); REC.acc += Date.now() - REC.t0; REC.segAcc += Date.now() - REC.segT0; REC.paused = true; }
+  else { REC.mr.resume(); REC.t0 = Date.now(); REC.segT0 = Date.now(); REC.paused = false; }
   keepScroll(render);
 }
-function stopRec(){
+async function stopRec(){
   if(!REC.mr) return;
   ST.recSec = Math.round(elapsed()/1000); ST.endedAt = new Date().toISOString();
   ST.pageLog.push({ t: ST.recSec, view: 'end' });
-  clearInterval(REC.tick); clearInterval(REC.backup);
-  const mr = REC.mr;
-  mr.onstop = async () => {
-    REC.blob = new Blob(REC.chunks, { type: (mr.mimeType || REC.mime || 'audio/webm').split(';')[0] });
-    REC.mr = null; if(MIC.stream){ MIC.stream.getTracks().forEach(t => t.stop()); MIC.stream = null; }
-    releaseWake();
-    await idbPut('pending', { blob: REC.blob, meta: buildMeta(), saved: Date.now() });
-    UP = { saved:true, sent:false, err:null, pct:0 };
-    VIEW = 'upload'; render(); upload();
-  };
-  try{ mr.stop(); }catch(e){ mr.onstop(); }
+  clearInterval(REC.tick);
+  if(REC.paused){ try{ REC.mr.resume(); }catch(e){} REC.paused = false; }
+  await cutSegment(true);
+  REC.mr = null; if(MIC.stream){ MIC.stream.getTracks().forEach(t => t.stop()); MIC.stream = null; }
+  try{ if(REC.actx) REC.actx.close(); }catch(e){} REC.actx = null; REC.an = null;
+  releaseWake();
+  await idbPut('sess', { sid: REC.sid, meta: buildMeta(), total: REC.total, saved: Date.now(), done: true });
+  UP = { saved:true, sent:false, err:null, pct:0 };
+  VIEW = 'upload'; render(); upload();
 }
 function buildMeta(){
   const c = caseOf(ST.caseId);
@@ -710,26 +770,32 @@ function idb(){ return new Promise((ok, bad) => { const r = indexedDB.open('aim'
 async function idbPut(k, v){ try{ const db = await idb(); await new Promise((ok, bad) => { const t = db.transaction('kv','readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = () => bad(t.error); }); }catch(e){} }
 async function idbGet(k){ try{ const db = await idb(); return await new Promise(ok => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); }catch(e){ return null; } }
 async function idbDel(k){ try{ const db = await idb(); await new Promise(ok => { const t = db.transaction('kv','readwrite'); t.objectStore('kv').delete(k); t.oncomplete = ok; t.onerror = ok; }); }catch(e){} }
-function backupChunks(){ if(REC.chunks.length) idbPut('partial', { blob: new Blob(REC.chunks, { type: (REC.mime||'audio/webm').split(';')[0] }), meta: buildMeta(), saved: Date.now() }); }
 
 // ---------- 上傳 ----------
 let UP = { saved:false, sent:false, err:null, pct:null };
 const toB64 = blob => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = bad; r.readAsDataURL(blob); });
+async function clearSession(){ for(let i = 0; i < (REC.total||0); i++) await idbDel(`seg:${REC.sid}:${i}`); await idbDel('sess'); }
+// 錄完：補傳還沒成功的段，全部到齊後送出整筆，請伺服器合併逐字稿＋AI 整理
 async function upload(){
-  const p = await idbGet('pending') || { blob: REC.blob, meta: buildMeta() };
-  REC.blob = p.blob;
-  if(!CONN.url || !CONN.pass){ UP = { saved:true, sent:true, demo:true }; await idbDel('pending'); await idbDel('partial'); VIEW = 'done'; return render(); }
-  if(p.blob.size > 24*1024*1024){ UP.err = '錄音檔超過 24MB，超過語音轉寫的上限。請按「下載音檔保存」，再聯絡計畫負責人。'; return render(); }
-  UP.err = null; UP.pct = 0; render();
+  const sess = await idbGet('sess');
+  const meta = (sess && sess.meta) || buildMeta();
+  if(!CONN.url || !CONN.pass){ UP = { saved:true, sent:true, demo:true }; await clearSession(); VIEW = 'done'; return render(); }
+  UP.err = null; render();
   try{
-    const ext = /mp4/.test(p.blob.type) ? 'm4a' : 'webm';
-    const t0 = Date.now(), iv = setInterval(() => { const el = document.querySelector('.steps div:nth-child(2)'); if(el) el.lastChild.textContent = `上傳到伺服器（${Math.round((Date.now()-t0)/1000)} 秒，約 ${Math.max(1, Math.round(p.blob.size/1048576))} MB）`; }, 1000);
-    let res; try{ res = await api('mSubmit', { now: true, audio: await toB64(p.blob), mime: p.blob.type || 'audio/webm', fname: `${p.meta.case_id}_${Date.now()}.${ext}`, meta: Object.assign({}, p.meta, { uploaded_at: new Date().toISOString(), hidden_events: ST.hiddenEvents || 0 }) }); }
-    finally{ clearInterval(iv); }
+    for(let i = 0; i < REC.total; i++) if(!REC.sent.has(i) && !REC.q.includes(i)) REC.q.push(i);
+    for(let round = 0; round < 3; round++){
+      await pumpUploads();
+      while(REC.uploading) await new Promise(r => setTimeout(r, 300));
+      if(REC.sent.size >= REC.total) break;
+      for(let i = 0; i < REC.total; i++) if(!REC.sent.has(i)) REC.q.push(i);
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    if(REC.sent.size < REC.total) throw new Error(`還有 ${REC.total - REC.sent.size} 段沒傳上去（${REC.lastErr || '網路問題'}）`);
+    const res = await api('mSubmit', { now: true, sid: REC.sid, chunks: REC.total,
+      meta: Object.assign({}, meta, { sid: REC.sid, chunks: REC.total, uploaded_at: new Date().toISOString(), hidden_events: ST.hiddenEvents || 0 }) });
     ST.jobId = res && res.job_id;
-    UP.sent = true; UP.aiSec = 0; await idbDel('pending'); await idbDel('partial');
+    UP.sent = true; UP.aiSec = 0; await clearSession();
     render();
-    // 跟舊版一樣：上傳完立刻轉寫＋整理
     const t1 = Date.now(), iv2 = setInterval(() => { UP.aiSec = Math.round((Date.now()-t1)/1000); if(VIEW==='upload') render(); }, 1000);
     try{ await api('mProcessNow', { job_id: ST.jobId }); UP.aiDone = true; }
     catch(e){ UP.aiErr = e.message; }
@@ -737,22 +803,30 @@ async function upload(){
     VIEW = 'done'; render();
   }catch(e){ UP.err = '上傳失敗：' + e.message + '\n錄音還存在手機裡，可以按「重新上傳」。'; render(); }
 }
-function downloadBlob(){
-  if(!REC.blob) return;
-  const a = document.createElement('a'); a.href = URL.createObjectURL(REC.blob);
-  a.download = `入院評估錄音_${ST.caseId}_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'')}.${/mp4/.test(REC.blob.type)?'m4a':'webm'}`; a.click();
+async function downloadBlob(){
+  for(let i = 0; i < REC.total; i++){
+    const it = await idbGet(`seg:${REC.sid}:${i}`); if(!it) continue;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(it.blob);
+    a.download = `入院評估錄音_${ST.caseId}_${REC.sid}_${String(i+1).padStart(2,'0')}.${/mp4/.test(it.blob.type)?'m4a':'webm'}`; a.click();
+    await new Promise(r => setTimeout(r, 400));
+  }
 }
 
 // ---------- 啟動 ----------
 (async function init(){
   newSession();
-  const pend = await idbGet('pending') || await idbGet('partial');
-  if(pend && pend.blob && pend.blob.size){
-    // 上次有沒上傳完的錄音
-    REC.blob = pend.blob; ST.caseId = pend.meta.case_id; ST.nurse = pend.meta.nurse_id; ST.recSec = pend.meta.record_seconds || 0;
-    if(!(await idbGet('pending'))) await idbPut('pending', pend);
-    UP = { saved:true, sent:false, err:'上次有一段錄音還沒上傳成功（' + new Date(pend.saved).toLocaleString() + '）。', pct:null };
-    VIEW = 'upload'; return render();
+  const sess = await idbGet('sess');
+  if(sess && sess.sid){
+    // 上次有沒上傳完的錄音（分段存在手機）
+    let n = 0; while(await idbGet(`seg:${sess.sid}:${n}`)) n++;
+    if(n){
+      REC.sid = sess.sid; REC.total = Math.max(n, sess.total || 0); REC.sent = new Set(); REC.q = [];
+      ST.caseId = sess.meta.case_id; ST.nurse = sess.meta.nurse_id; ST.recSec = sess.meta.record_seconds || 0;
+      if(!sess.done){ sess.meta.record_seconds = sess.meta.record_seconds || null; await idbPut('sess', Object.assign(sess, { done: true, total: REC.total })); }
+      UP = { saved:true, sent:false, err:'上次有一段錄音還沒上傳成功（' + new Date(sess.saved).toLocaleString() + '）。', pct:null };
+      VIEW = 'upload'; return render();
+    }
+    await idbDel('sess');
   }
   VIEW = (CONN.url && CONN.pass) ? 'start' : 'setup';
   render();
