@@ -141,6 +141,10 @@ table.lg th{background:#f0f2f4}
 .job{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .job .jm{font-size:14px;line-height:1.7}.job .jm b{font-size:15px}
 .jst{font-size:12.5px;padding:2px 9px;border-radius:10px}.jst.done{background:#d9f2e3;color:#1e6b40}.jst.wait{background:#e8f0fb;color:#2a5f9e}.jst.err{background:#fde0dc;color:#9b2c20}.jst.used{background:#eee;color:#777}
+#mRev.viewonly #items{pointer-events:none}
+#mRev.viewonly #items [data-del],#mRev.viewonly #tsEdit,#mRev.viewonly #revImport,#mRev.viewonly #revCancel{display:none}
+#mRev.viewonly #revDone{display:inline-block!important}
+.viewHint{display:none}#mRev.viewonly .viewHint{display:inline}#mRev.viewonly .editHint{display:none}
 </style>
 </head>
 <body>
@@ -150,6 +154,7 @@ table.lg th{background:#f0f2f4}
   <div class="btns">
     <button class="b ai" id="btnJobs">📱 帶入手機錄音</button>
     <button class="b ai" id="btnAI" style="display:none">🎙 AI 語音輔助</button>
+    <button class="b ai" id="btnTs" style="background:#fff;color:var(--purple)" title="看這筆錄音的語音轉文字和 AI 原始擷取結果">📄 逐字稿／AI 結果</button>
     <button class="b ai" id="btnRecordOpen" style="background:#fff;color:var(--purple)">📝 第一筆護理紀錄</button>
     <button class="b ai" id="btnImport" style="display:none" title="匯入事先錄好的音檔（m4a、mp3、wav、webm）">📂 匯入音檔</button>
     <button class="b">✕ 取消</button><button class="b">暫存</button><button class="b">暫存並離開</button>
@@ -227,7 +232,7 @@ table.lg th{background:#f0f2f4}
 
 <!-- 確認 -->
 <div class="mask" id="mRev"><div class="modal wide">
-  <div class="mh">確認 AI 擷取內容 <span class="sub" id="revStat"></span> <button class="x" id="revClose">×</button></div>
+  <div class="mh"><span id="revTitle">確認 AI 擷取內容</span> <span class="sub" id="revStat"></span> <button class="x" id="revClose">×</button></div>
   <div class="mb">
     <div class="rv">
       <div class="pane">
@@ -237,13 +242,13 @@ table.lg th{background:#f0f2f4}
         <div class="legend"><span><u style="text-decoration-color:var(--green)">綠底線</u>＝已依詞語庫自動校正</span><span style="background:#ffe58a">黃底</span>＝可能同音錯字（游標移上去看建議）</div>
       </div>
       <div class="pane">
-        <h4>AI 建議填入（可直接修改，不要的按「刪除」）</h4>
+        <h4><span class="editHint">AI 建議填入（可直接修改，不要的按「刪除」）</span><span class="viewHint">AI 原始擷取結果（只能看；要改請到入院評估欄位改）</span></h4>
         <div id="missing"></div>
         <div id="items"></div>
       </div>
     </div>
   </div>
-  <div class="mf"><button class="b" id="revCancel">放棄</button><button class="b save" id="revImport">確認匯入入院評估</button></div>
+  <div class="mf"><button class="b" id="revCancel">放棄</button><button class="b save" id="revImport">確認匯入入院評估</button><button class="b save" id="revDone" style="display:none">關閉</button></div>
 </div></div>
 
 <!-- 第一筆入院護理紀錄 -->
@@ -1390,7 +1395,18 @@ $('tsEdit').onclick = ()=>{
   else { if($('tsArea').value!==tsText){ tsText=$('tsArea').value; tsEdited=true; } $('tsArea').style.display='none'; $('ts').style.display=''; $('tsEdit').textContent='編輯逐字稿'; renderTranscript(); }
 };
 $('copyRec1').onclick = async ()=>{ try{ await navigator.clipboard.writeText($('rec1').value); toast('已複製'); }catch(e){ $('rec1').select(); document.execCommand('copy'); toast('已複製'); } };
-const cancelReview = ()=>{ if(confirm('放棄這次 AI 擷取的內容？')) hide('mRev'); };
+const cancelReview = ()=>{ if($('mRev').classList.contains('viewonly')) return closeTsView(); if(confirm('放棄這次 AI 擷取的內容？')) hide('mRev'); };
+// 檢視：帶入後回頭看語音轉文字和 AI 原始擷取結果（只能看，不會重新匯入）
+function closeTsView(){ hide('mRev'); $('mRev').classList.remove('viewonly'); $('revTitle').textContent='確認 AI 擷取內容'; }
+$('btnTs').onclick = ()=>{
+  if(!RESULT || !RESULT.tr){ toast('還沒有帶入手機錄音。請先按「📱 帶入手機錄音」'); return; }
+  $('mRev').classList.add('viewonly');
+  $('revTitle').textContent = '語音轉文字與 AI 擷取結果（檢視）';
+  const t = S.transcribe_seconds!=null ? `｜轉錄 ${S.transcribe_seconds} 秒・整理 ${S.extract_seconds} 秒` : '';
+  $('revStat').textContent = `AI 填入 ${ITEMS.length} 個欄位${t}${S.asr_model?`｜${S.asr_model}・${S.llm_model||''}`:''}`;
+  show('mRev');
+};
+$('revDone').onclick = closeTsView;
 $('revClose').onclick = cancelReview; $('revCancel').onclick = cancelReview;
 $('revImport').onclick = ()=>{
   if($('tsArea').style.display!=='none') $('tsEdit').click();
@@ -1570,6 +1586,7 @@ function applyJob(job){
   gs('mMarkUsed', {job_id: job.job_id}).catch(()=>{});
   renderTabs(); renderPanel();
   // 不顯示確認畫面，直接把 AI 結果填進欄位；採用／修改／刪除改在按「儲存」時，比對 AI 值和欄位最後的值
+  $('mRev').classList.remove('viewonly'); $('revTitle').textContent='確認 AI 擷取內容';
   openReview(true); S.direct_import = true; $('revImport').click();
   if(job.ex.reduced) setTimeout(()=>toast('⚠ '+job.ex.reduced, 7000), 7500);
 }
