@@ -596,8 +596,9 @@ async function saveConn(){
 // ---------- 麥克風測試 ----------
 const MIC = { stream:null, ctx:null, raf:null, devices:[], deviceId: LS.get('deviceId','') };
 function audioConstraints(){
-  // 關掉瀏覽器的降噪、回音消除、自動增益：避免病人那一軌被當成雜音壓掉；要求雙聲道以保留分軌
-  const a = { channelCount:{ ideal:2 }, echoCancellation:false, noiseSuppression:false, autoGainControl:false };
+  // 關掉降噪、回音消除（避免病人那一軌被當成雜音壓掉）；打開自動增益：
+  // 實測不開時錄音只有約 -50 dB，太小聲，Whisper 會漏掉整段或亂編
+  const a = { channelCount:{ ideal:2 }, echoCancellation:false, noiseSuppression:false, autoGainControl:true };
   if(MIC.deviceId) a.deviceId = { exact: MIC.deviceId };
   return { audio: a };
 }
@@ -644,7 +645,7 @@ const elapsed = () => REC.acc + (REC.paused || !REC.t0 ? 0 : Date.now() - REC.t0
 const segElapsed = () => REC.segAcc + (REC.paused || !REC.segT0 ? 0 : Date.now() - REC.segT0);
 function fmt(ms){ const s = Math.floor(ms/1000); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
 function newRecorder(){
-  const mr = new MediaRecorder(MIC.stream, REC.mime ? { mimeType: REC.mime, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 });
+  const mr = new MediaRecorder(REC.recStream || MIC.stream, REC.mime ? { mimeType: REC.mime, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 });
   const parts = []; mr.ondataavailable = ev => { if(ev.data.size) parts.push(ev.data); };
   mr._parts = parts; mr._idx = REC.seg; mr._start = Math.round(elapsed()/1000);
   mr.start(1000);
@@ -658,9 +659,21 @@ async function startRec(){
   const tr = MIC.stream.getAudioTracks()[0], s = tr.getSettings ? tr.getSettings() : {};
   ST.channels = s.channelCount || null; ST.micLabel = tr.label || '';
   REC.mime = ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
-  // 音量偵測：找講話的空檔切段
-  try{ REC.actx = new (window.AudioContext || window.webkitAudioContext)(); const src = REC.actx.createMediaStreamSource(MIC.stream);
-    REC.an = REC.actx.createAnalyser(); REC.an.fftSize = 1024; src.connect(REC.an); }catch(e){ REC.an = null; }
+  // 音量偵測（找講話的空檔切段）＋放大音量：瀏覽器沒有自動增益時，自己放大再錄，並用壓縮器避免爆音
+  REC.recStream = MIC.stream; ST.gain = null;
+  try{ REC.actx = new (window.AudioContext || window.webkitAudioContext)(); if(REC.actx.state === 'suspended') await REC.actx.resume();
+    const src = REC.actx.createMediaStreamSource(MIC.stream);
+    REC.an = REC.actx.createAnalyser(); REC.an.fftSize = 1024; src.connect(REC.an);
+    if(!s.autoGainControl){
+      const comp = REC.actx.createDynamicsCompressor();
+      comp.threshold.value = -45; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.3;
+      const g = REC.actx.createGain(); g.gain.value = 10;   // 約 +20 dB
+      const dest = REC.actx.createMediaStreamDestination();
+      src.connect(comp); comp.connect(g); g.connect(dest);
+      REC.recStream = dest.stream; ST.gain = 10;
+    }
+  }catch(e){ REC.an = null; REC.recStream = MIC.stream; }
+  ST.agc = !!s.autoGainControl;
   REC.sid = 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   REC.seg = 0; REC.q = []; REC.sent = new Set(); REC.failed = new Set(); REC.total = 0; REC.segs = [];
   REC.acc = 0; REC.t0 = Date.now(); REC.paused = false; REC.segAcc = 0; REC.segT0 = Date.now();
@@ -750,7 +763,7 @@ function buildMeta(){
     page_log: ST.pageLog, pages_seen: [...new Set(ST.pageLog.map(x => x.view))].filter(v => v !== 'end'),
     phone_values: tap, phone_touched: Object.keys(ST.touched),
     his_text: hisText(c), his_last: c.last, admit_place: c.place || null,
-    preview_seconds: Math.round((ST.previewMs||0)/1000), channels: ST.channels, mic_label: ST.micLabel, ua: navigator.userAgent
+    preview_seconds: Math.round((ST.previewMs||0)/1000), channels: ST.channels, mic_label: ST.micLabel, agc: ST.agc, gain: ST.gain, ua: navigator.userAgent
   };
 }
 
