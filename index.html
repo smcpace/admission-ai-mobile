@@ -253,9 +253,17 @@ table.lg th{background:#f0f2f4}
 
 <!-- 第一筆入院護理紀錄 -->
 <div class="mask" id="mRecord"><div class="modal wide">
-  <div class="mh">📝 第一筆入院護理紀錄 <span class="sub">（AI 依對話、入院評估和 HIS 寫成一段，請修改後確認）</span> <button class="x" data-close="mRecord">×</button></div>
+  <div class="mh">📝 第一筆入院護理紀錄 <span class="sub">（S 引用病人的話、O 觀察、I 處置、E 評值；依入院評估、對話和 HIS 自動產生，可直接修改）</span> <button class="x" data-close="mRecord">×</button></div>
   <div class="mb">
-        <div class="grp rec1"><div class="gt">入院資料</div>
+        <div class="grp rec1">
+          <div class="aibar" style="display:flex;gap:10px;align-items:center;margin:10px 0 6px;flex-wrap:wrap">
+            <span class="sub" id="genStat"></span>
+          </div>
+          <div id="genNotes"></div>
+          <textarea id="rec1" style="min-height:180px"></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:8px;flex-wrap:wrap"><span id="rTodo"></span>
+            <span><button class="b small" id="genRec" title="補改入院評估後，可以再產生一次">↻ 重新產生</button> <button class="b small" id="copyRec1">複製</button></span></div>
+        <div hidden id="recHidden">
           <div class="recset">
             <label>入院時間 <input type="datetime-local" id="rAdmit"></label>
             <label>報到時間 <input type="datetime-local" id="rReport"></label>
@@ -264,14 +272,8 @@ table.lg th{background:#f0f2f4}
             <span>陪同 <span id="rWithBox"></span></span>
             <span id="rNameWrap"><label><span id="rNameLbl">預定手術／檢查</span> <input type="text" id="rName" placeholder="有就照手術排程原樣貼上，沒有可空白" style="width:300px"></label> <label>預定日期 <input type="date" id="rDate"></label></span>
           </div>
-          <div class="aibar" style="display:flex;gap:10px;align-items:center;margin:10px 0 6px;flex-wrap:wrap">
-            <button class="b ai" id="genRec">✨ AI 產生紀錄</button><span class="sub" id="genStat">改了上面的入院資料，可以再按一次重新產生</span>
           </div>
-          <div id="genNotes"></div>
-          <textarea id="rec1" style="min-height:180px"></textarea>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:8px;flex-wrap:wrap"><span id="rTodo"></span>
-            <span><button class="b small" id="copyRec1">複製</button></span></div>
-          <details id="tplBox" style="margin-top:12px"><summary class="sub" style="cursor:pointer">用範本勾選組合（舊方式，AI 無法使用時用）</summary>
+          <div hidden id="tplBox">
             <div class="recset" style="margin-top:8px">
               <label>入院類型 <select id="rType"></select></label>
               <span id="rReasonWrap"><label class="opt"><input type="checkbox" id="rReason">O 段帶入入院原因（此次發病經過）</label></span>
@@ -283,7 +285,7 @@ table.lg th{background:#f0f2f4}
               <label class="opt"><input type="checkbox" id="rSafe" checked><span id="rSafeLbl">無跌倒損傷情形</span></label>
               <span id="rActWrap"><label class="opt"><input type="checkbox" id="rAct" checked>活動：<span id="rActTxt"></span></label></span></div></div>
             <button class="b small" id="regenRec">用範本組合（會覆蓋上面的紀錄）</button>
-          </details>
+          </div>
         </div>
   </div>
   <div class="mf"><button class="b" data-close="mRecord">稍後再說</button><button class="b save" id="recConfirm">確認紀錄</button></div>
@@ -1169,7 +1171,7 @@ function mergedObs(){
   const asm = fromAssessment().filter(o=>!saidMods.has(o.module) && !(RCD.asmOff||{})[o.module+'|'+o.text]);
   return {said, asm};
 }
-const getWith = () => [...document.querySelectorAll('input[name="rWith"]:checked')].map(x=>x.value);
+const getWith = () => [...document.querySelectorAll('input[name="rWith"]:checked')].map(x=>x.value).concat((typeof RCD!=='undefined' && RCD && RCD.extraWith)||[]);
 function isBedbound(){ const a = RCD.act && $('rAct').checked ? RCD.act.text : ''; return TPL['臥床關鍵字'].some(k=>a.includes(k)); }
 function renderObs(){
   const mods = TPL['模組'], {said, asm} = mergedObs();
@@ -1235,6 +1237,14 @@ function countTodo(){ const n=($('rec1').value.match(/【待填：/g)||[]).lengt
 function initRecord(ex){
   RCD = {obs:(ex.record_obs||[]).map(o=>({...o,on:!isNormalObs(o), normal:isNormalObs(o)})), teach:(ex.record_teach||[]).map(t=>({...t,on:true})), act:ex.record_activity||null, dropped:ex.record_dropped||[], edited:false, ichk:{}, asmOff:{}, fresh:true};   // 新的一次錄音：保存 AI 擷取的口述觀察，評估完成後再組紀錄
 }
+// 入院資料由系統帶入（模擬階段：入院評估；以後接 NIS／HIS）
+function syncRecordInputs(){
+  $('rPlace').value = values.admit_place||''; $('rWay').value = values.admit_way||'';
+  const cg = curVal('caregiver')||[], FAM = ['配偶','父母','兄弟姊妹','子女','祖父母','親戚','朋友'];
+  document.querySelectorAll('input[name="rWith"]').forEach(x=>{ x.checked = (x.value==='家屬' && cg.some(c=>FAM.includes(c))) || (x.value==='外傭' && cg.includes('外傭')); });
+  RCD.extraWith = cg.includes('褓姆') ? ['褓姆'] : [];
+  if(!$('rReport').value) $('rReport').value = localDT(new Date(S.started_at||Date.now()));
+}
 function setRecordDefaults(){
   $('rType').value = TPL['預設入院類型'] || Object.keys(TPL['入院類型'])[0];
   $('rReport').value = localDT(new Date(S.started_at||Date.now())); $('rAdmit').value = '';
@@ -1249,10 +1259,18 @@ function openRecord(){
   if(!TPL){ toast('範本尚未載入'); return; }
   if(!RCD || RCD.fresh===undefined){ RCD = {obs:[], teach:[], act:null, dropped:[], edited:false, ichk:{}, asmOff:{}, fresh:true}; }
   if(RCD.fresh){ setRecordDefaults(); RCD.fresh=false; RCD.edited=false; }
-  refreshRecord();
+  syncRecordInputs();
   S.record_open = Date.now(); show('mRecord');
-  if(!RCD.ai && !RCD.aiTried && CONN_OK()){ RCD.aiTried = true; genAIRecord(); }
+  if(!RCD.ai){ $('rec1').value = composeRecord({O:'', I:''}); countTodo(); }
+  if(!RCD.ai && !RCD.aiTried && CONN_OK()){ RCD.aiTried = true; genAIRecord(true); }
   else if(!S.rec1_ai) S.rec1_ai = $('rec1').value;
+}
+// 組成整筆紀錄：開頭、O 前半、I 固定處置、E 由系統；AI 只寫 S（引用病人的話）、O 後半、I 後半
+function composeRecord(r){
+  const oTxt = [oFront().join('，'), r.O].filter(Boolean).join('，');
+  const iTxt = [TPL['I固定處置'].replace(/[，,。\s]+$/,''), r.I].filter(Boolean).join('，');
+  const sTxt = String(r.S||'').trim();
+  return `${recHead()}${sTxt ? 'S：'+sTxt+' ' : ''}O：${oTxt} I：${iTxt} E：${eText()}。`;
 }
 const CONN_OK = () => !!(typeof LIVE!=='undefined' && LIVE && HEALTH && HEALTH.key);
 // AI 產生第一筆紀錄：入院資料那一句由系統組，O／I／E 交給 AI 依對話、評估、HIS 寫成一段
@@ -1275,10 +1293,11 @@ function asmSummary(){
 }
 // O 段前半由系統依入院評估組成（意識→GCS→呼吸→特殊狀況→皮膚→管路→排泄），規則與 Peggy 討論確定：
 // 正常只寫「意識清楚，呼吸平順」；異常照勾選寫；特殊狀況與皮膚有護理師口述細節時用口述；管路同一種只寫一次
+const SUBJ = /^(主訴|自述|病人(表示|自述|主訴|說)|病患表示|家屬(表示|說|代述))/;   // 病人、家屬說的屬於 S，不放 O／I
 const O_USED_MODS = ['意識精神','呼吸','氧氣','氣切','氣管內管','靜脈留置針','導尿管','鼻胃管','引流管','其他管路','植入裝置','皮膚','肢體腫脹'];
 function oFront(){
   const out = [], add = t => { t = String(t||'').trim().replace(/[。，,]+$/,''); if(t && !out.includes(t)) out.push(t); };
-  const said = (RCD.obs||[]).filter(o=>o.on!==false && o.text && o.text.trim());
+  const said = (RCD.obs||[]).filter(o=>o.on!==false && o.text && o.text.trim() && !SUBJ.test(o.text.trim()));
   const saidIn = mods => said.filter(o=>mods.includes(o.module)).map(o=>o.text.trim());
   // 意識、GCS
   const c = values.consciousness || '清醒', e = values.gcs_e, v = values.gcs_v, m = values.gcs_m;
@@ -1327,35 +1346,37 @@ function eText(){
   E.push(isBedbound() ? TPL['E安全_臥床'] : TPL['E安全']);
   return E.join('，');
 }
-async function genAIRecord(){
-  if(RCD.ai && $('rec1').value.trim() && !confirm('重新產生會覆蓋目前的紀錄（包含你改過的內容），確定嗎？')) return;
-  $('genRec').disabled = true; $('genStat').textContent = 'AI 撰寫中，大約 5～15 秒…'; $('genNotes').innerHTML = '';
+async function genAIRecord(auto){
+  if(!auto && $('rec1').value.trim() && !confirm('重新產生會覆蓋目前的紀錄（包含你改過的內容），確定嗎？')) return;
+  syncRecordInputs();
+  if(!CONN_OK()){ $('rec1').value = composeRecord({O:'', I:''}); countTodo(); $('genStat').textContent = '未連線：只產生系統的部分，其他請自行補上'; return; }
+  $('genRec').disabled = true; $('genStat').textContent = 'AI 補寫中，大約 5～15 秒…'; $('genNotes').innerHTML = '';
   const d = $('rDate').value;
   const p = {
     today: new Date().toISOString().slice(0,10), fixedI: TPL['I固定處置'], withs: getWith(),
     op: $('rName').value.trim() ? { name: $('rName').value.trim(), date: d ? relDay(d, $('rReport').value) : '' } : null,
     front: oFront(),
-    obs: (RCD.obs||[]).filter(o=>o.on!==false && o.text&&o.text.trim() && !O_USED_MODS.includes(o.module) && !/水腫/.test(o.text)).map(o=>o.text.trim()),
-    teach: (RCD.teach||[]).filter(t=>t.on!==false && t.text&&t.text.trim()).map(t=>t.text.trim()),
+    obs: (RCD.obs||[]).filter(o=>o.on!==false && o.text&&o.text.trim() && !SUBJ.test(o.text.trim()) && !O_USED_MODS.includes(o.module) && !/水腫/.test(o.text)).map(o=>o.text.trim()),
+    teach: (RCD.teach||[]).filter(t=>t.on!==false && t.text&&t.text.trim() && !SUBJ.test(t.text.trim())).map(t=>t.text.trim()),
     activity: RCD.act && RCD.act.text ? RCD.act.text : '',
     assessment: asmSummary(), his: hisText(HISP||{}),
+    head: (typeof RESULT!=='undefined' && RESULT && RESULT.tr) ? String(RESULT.tr.text||'').slice(0, 1500) : '',
     tail: (typeof RESULT!=='undefined' && RESULT && RESULT.tr) ? String(RESULT.tr.text||'').slice(-900) : ''
   };
   try{
     const r = await gs('genRecord', p);
-    const iTxt = [TPL['I固定處置'].replace(/[，,。\s]+$/,''), r.I].filter(Boolean).join('，');
-    const oTxt = [p.front.join('，'), r.O].filter(Boolean).join('，');
-    const txt = `${recHead()}O：${oTxt} I：${iTxt} E：${eText()}`.replace(/。\s*I：/,' I：').replace(/。\s*E：/,' E：').replace(/([^。])$/,'$1。');
+    const txt = composeRecord({ S: String(r.S||'').replace(/[。，,]+$/,''), O: String(r.O||'').replace(/[。，,]+$/,''), I: String(r.I||'').replace(/[。，,]+$/,'') });
     $('rec1').value = txt; RCD.ai = true; RCD.edited = false; S.rec1_mode = 'ai'; S.rec1_ai = txt;
-    $('genStat').textContent = `已產生（${r.seconds} 秒・${r.model}）。請檢查、修改後按「確認紀錄」`;
+    $('genStat').textContent = `已產生（${r.seconds} 秒）。可直接在框裡修改，改好按「確認紀錄」`;
     $('genNotes').innerHTML = (r.notes||[]).length ? `<div class="missing">${r.notes.map(n=>'⚠ '+esc(n)).join('<br>')}</div>` : '';
     countTodo();
   }catch(e){
-    $('genStat').innerHTML = `<span class="note">AI 產生失敗：${esc(e.message||e)}。可以再按一次，或展開下方「用範本勾選組合」。</span>`;
+    $('rec1').value = composeRecord({O:'', I:''}); countTodo();
+    $('genStat').innerHTML = `<span class="note">AI 補寫失敗（${esc(e.message||e)}），目前只有系統的部分，可以按「重新產生」再試。</span>`;
     if(!S.rec1_ai) S.rec1_ai = $('rec1').value;
   }finally{ $('genRec').disabled = false; }
 }
-document.addEventListener('click', e=>{ if(e.target.id==='genRec') genAIRecord(); });
+document.addEventListener('click', e=>{ if(e.target.id==='genRec') genAIRecord(false); });
 $('btnRecordOpen').onclick = openRecord;
 $('recConfirm').onclick = ()=>{
   S.rec1_final = $('rec1').value;
