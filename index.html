@@ -253,27 +253,37 @@ table.lg th{background:#f0f2f4}
 
 <!-- 第一筆入院護理紀錄 -->
 <div class="mask" id="mRecord"><div class="modal wide">
-  <div class="mh">📝 第一筆入院護理紀錄 <span class="sub">（依目前的入院評估＋錄音時的口述觀察組成）</span> <button class="x" data-close="mRecord">×</button></div>
+  <div class="mh">📝 第一筆入院護理紀錄 <span class="sub">（AI 依對話、入院評估和 HIS 寫成一段，請修改後確認）</span> <button class="x" data-close="mRecord">×</button></div>
   <div class="mb">
-        <div class="grp rec1"><div class="gt">第一筆入院護理紀錄（範本）</div>
+        <div class="grp rec1"><div class="gt">入院資料</div>
           <div class="recset">
-            <label>入院類型 <select id="rType"></select></label>
             <label>入院時間 <input type="datetime-local" id="rAdmit"></label>
             <label>報到時間 <input type="datetime-local" id="rReport"></label>
             <label>入院地點 <select id="rPlace"><option value=""></option><option>門診</option><option>急診</option><option>轉院</option></select></label>
             <label>入院方式 <select id="rWay"><option value=""></option><option>走路</option><option>輪椅</option><option>推床</option><option>抱入</option></select></label>
             <span>陪同 <span id="rWithBox"></span></span>
-            <span id="rReasonWrap"><label class="opt"><input type="checkbox" id="rReason">O 段帶入入院原因（此次發病經過）</label></span><span id="rNameWrap"><label><span id="rNameLbl">手術名稱</span> <input type="text" id="rName" placeholder="照 HIS 原樣貼上" style="width:250px"></label> <label>預定日期 <input type="date" id="rDate"></label></span>
+            <span id="rNameWrap"><label><span id="rNameLbl">預定手術／檢查</span> <input type="text" id="rName" placeholder="有就照手術排程原樣貼上，沒有可空白" style="width:300px"></label> <label>預定日期 <input type="date" id="rDate"></label></span>
           </div>
-          <div class="rsec"><b>Ｏ 觀察（「口述」＝AI 從護理師口述擷取；「評估帶入」＝入院評估欄位。可修改或取消勾選）</b><div id="rObs"></div></div>
-          <div class="rsec"><b>Ｉ 處置（「對話」＝AI 從對話擷取的衛教、交代事項與停藥情形）</b><div class="sub" id="rIFixed" style="margin-bottom:4px"></div><div id="rI"></div></div>
-          <div class="rsec"><b>Ｅ 評值（通則）</b><div>
-            <label>醫療團隊 <select id="rTeam"></select></label> <span class="sub">衛教對象依陪同者自動產生</span>
-            <label class="opt"><input type="checkbox" id="rSafe" checked><span id="rSafeLbl">無跌倒損傷情形</span></label>
-            <span id="rActWrap"><label class="opt"><input type="checkbox" id="rAct" checked>活動：<span id="rActTxt"></span></label></span></div></div>
-          <textarea id="rec1"></textarea>
+          <div class="aibar" style="display:flex;gap:10px;align-items:center;margin:10px 0 6px;flex-wrap:wrap">
+            <button class="b ai" id="genRec">✨ AI 產生紀錄</button><span class="sub" id="genStat">改了上面的入院資料，可以再按一次重新產生</span>
+          </div>
+          <div id="genNotes"></div>
+          <textarea id="rec1" style="min-height:180px"></textarea>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:8px;flex-wrap:wrap"><span id="rTodo"></span>
-            <span><button class="b small" id="regenRec">依設定重新產生</button> <button class="b small" id="copyRec1">複製</button></span></div>
+            <span><button class="b small" id="copyRec1">複製</button></span></div>
+          <details id="tplBox" style="margin-top:12px"><summary class="sub" style="cursor:pointer">用範本勾選組合（舊方式，AI 無法使用時用）</summary>
+            <div class="recset" style="margin-top:8px">
+              <label>入院類型 <select id="rType"></select></label>
+              <span id="rReasonWrap"><label class="opt"><input type="checkbox" id="rReason">O 段帶入入院原因（此次發病經過）</label></span>
+            </div>
+            <div class="rsec"><b>Ｏ 觀察（「口述」＝AI 從護理師口述擷取；「評估帶入」＝入院評估欄位。可修改或取消勾選）</b><div id="rObs"></div></div>
+            <div class="rsec"><b>Ｉ 處置（「對話」＝AI 從對話擷取的衛教、交代事項與停藥情形）</b><div class="sub" id="rIFixed" style="margin-bottom:4px"></div><div id="rI"></div></div>
+            <div class="rsec"><b>Ｅ 評值（通則）</b><div>
+              <label>醫療團隊 <select id="rTeam"></select></label> <span class="sub">衛教對象依陪同者自動產生</span>
+              <label class="opt"><input type="checkbox" id="rSafe" checked><span id="rSafeLbl">無跌倒損傷情形</span></label>
+              <span id="rActWrap"><label class="opt"><input type="checkbox" id="rAct" checked>活動：<span id="rActTxt"></span></label></span></div></div>
+            <button class="b small" id="regenRec">用範本組合（會覆蓋上面的紀錄）</button>
+          </details>
         </div>
   </div>
   <div class="mf"><button class="b" data-close="mRecord">稍後再說</button><button class="b save" id="recConfirm">確認紀錄</button></div>
@@ -1217,7 +1227,8 @@ function refreshRecord(force){
   if(!TPL) return;
   renderObs(); renderIList(); toggleName();
   $('rSafeLbl').textContent = isBedbound()?TPL['E安全_臥床']:TPL['E安全'];
-  if(RCD.edited && !force){ $('rTodo').innerHTML='<span class="note">紀錄已手動修改；按「依設定重新產生」才會更新</span>'; return; }
+  if(RCD.ai && !force){ countTodo(); return; }   // AI 寫的紀錄：範本勾選不會覆蓋，除非按「用範本組合」
+  if(RCD.edited && !force){ $('rTodo').innerHTML='<span class="note">紀錄已手動修改；按「用範本組合」才會更新</span>'; return; }
   $('rec1').value = buildRecord(); RCD.edited=false; countTodo();
 }
 function countTodo(){ const n=($('rec1').value.match(/【待填：/g)||[]).length; $('rTodo').innerHTML = n?`<span class="note">尚有 ${n} 處【待填】</span>`:'<span style="color:var(--green)">✔ 無待填項目</span>'; }
@@ -1238,9 +1249,113 @@ function openRecord(){
   if(!TPL){ toast('範本尚未載入'); return; }
   if(!RCD || RCD.fresh===undefined){ RCD = {obs:[], teach:[], act:null, dropped:[], edited:false, ichk:{}, asmOff:{}, fresh:true}; }
   if(RCD.fresh){ setRecordDefaults(); RCD.fresh=false; RCD.edited=false; }
-  refreshRecord(); if(!S.rec1_ai) S.rec1_ai = $('rec1').value;
+  refreshRecord();
   S.record_open = Date.now(); show('mRecord');
+  if(!RCD.ai && !RCD.aiTried && CONN_OK()){ RCD.aiTried = true; genAIRecord(); }
+  else if(!S.rec1_ai) S.rec1_ai = $('rec1').value;
 }
+const CONN_OK = () => !!(typeof LIVE!=='undefined' && LIVE && HEALTH && HEALTH.key);
+// AI 產生第一筆紀錄：入院資料那一句由系統組，O／I／E 交給 AI 依對話、評估、HIS 寫成一段
+function recHead(){
+  const T=TPL, withs=getWith();
+  return T['入院資訊'].replace('{入院時間}', rocDT($('rAdmit').value)||TODO('入院時間')).replace('{報到時間}', rocDT($('rReport').value)||TODO('報到時間'))
+    .replace('{入院地點}', $('rPlace').value||TODO('入院地點')).replace('{入院方式}', $('rWay').value||TODO('入院方式')).replace('{陪同}', withs.length ? joinCN(withs)+'陪伴' : T['獨自入院']);
+}
+function asmSummary(){
+  const skip = new Set(['gcs_e','gcs_v','gcs_m','present_illness','past_history','assess_dt','nationality','admit_place','admit_way','marital','edu','lang','job','religion','sleep_hours']);
+  const rows = [];
+  Object.values(FIELDS).forEach(f=>{
+    if(skip.has(f.id) || f.type==='flag') return;
+    const v = values[f.id]; if(v==null || v==='' || (Array.isArray(v)&&!v.length)) return;
+    const d = NIS_DEFAULTS[f.id]; if(d!==undefined && JSON.stringify(d)===JSON.stringify(v)) return;   // 預設正常的不送
+    rows.push(`${f.label}：${Array.isArray(v)?v.join('、'):v}`);
+  });
+  const e=values.gcs_e, vv=values.gcs_v, m=values.gcs_m; if(e&&vv&&m) rows.push(`GCS：E${e}V${vv}M${m}`);
+  return rows.slice(0,40).join('\n');
+}
+// O 段前半由系統依入院評估組成（意識→GCS→呼吸→特殊狀況→皮膚→管路→排泄），規則與 Peggy 討論確定：
+// 正常只寫「意識清楚，呼吸平順」；異常照勾選寫；特殊狀況與皮膚有護理師口述細節時用口述；管路同一種只寫一次
+const O_USED_MODS = ['意識精神','呼吸','氧氣','氣切','氣管內管','靜脈留置針','導尿管','鼻胃管','引流管','其他管路','植入裝置','皮膚','肢體腫脹'];
+function oFront(){
+  const out = [], add = t => { t = String(t||'').trim().replace(/[。，,]+$/,''); if(t && !out.includes(t)) out.push(t); };
+  const said = (RCD.obs||[]).filter(o=>o.on!==false && o.text && o.text.trim());
+  const saidIn = mods => said.filter(o=>mods.includes(o.module)).map(o=>o.text.trim());
+  // 意識、GCS
+  const c = values.consciousness || '清醒', e = values.gcs_e, v = values.gcs_v, m = values.gcs_m;
+  const g = (e && v && m && !(e==='4' && v==='5' && m==='6')) ? `GCS:E${e}V${v}M${m}` : '';
+  if(c === '清醒') add(g || '意識清楚'); else { add('意識' + c); add(g); }
+  // 呼吸（照勾選，咳嗽不寫）
+  const br = [], bp = values.breath_pattern, bs = values.breath_sound;
+  if(bp && bp !== '正常') br.push(/^(胸肋凹陷|鼻翼搧動)$/.test(bp) ? bp : '呼吸' + bp);
+  if(values.chest_sym === '不對稱') br.push('胸廓不對稱');
+  if(bs && bs !== '清晰') br.push(bs === '其他' ? '呼吸音異常' : '呼吸音' + bs);
+  (br.length ? br : ['呼吸平順']).forEach(add);
+  // 特殊狀況：勾選的項目；有口述細節就用口述
+  if(values.air_special === '有'){
+    const SP = { '氧氣治療':[['氧氣'],'氧氣治療使用中'], '氣切':[['氣切'],'氣切'], '氣管插管':[['氣管內管'],'氣管插管'], '呼吸輔助器':[[],'使用呼吸輔助器'], '全喉切除':[[],'全喉切除'] };
+    (values.air_special_items||[]).forEach(k=>{ const [mods, def] = SP[k] || [[], k]; const s2 = saidIn(mods); (s2.length ? s2 : [def]).forEach(add); });
+  }
+  // 皮膚（水份頁），有異常才寫；有口述就用口述
+  const skinSaid = saidIn(['皮膚']), edemaSaid = said.filter(o=>o.module==='肢體腫脹' || /水腫/.test(o.text)).map(o=>o.text.trim());
+  const sk = [];
+  if(values.skin_color && values.skin_color !== '正常') sk.push('膚色' + values.skin_color);
+  if(values.skin_integrity && values.skin_integrity !== '正常') sk.push(values.skin_integrity === '傷口' ? '皮膚有傷口' : '皮膚' + values.skin_integrity);
+  if(values.skin_turgor === '乾燥') sk.push('皮膚黏膜乾燥');
+  (skinSaid.length ? skinSaid : sk).forEach(add);
+  if(values.skin_turgor === '水腫') (edemaSaid.length ? edemaSaid : ['水腫']).forEach(add);
+  else edemaSaid.forEach(add);
+  // 管路：護理師口述 → 入院評估勾選 → 入院經過（此次發病經過、急診摘要）提到，同一種只寫一次；都沒有就不寫
+  const course = [values.present_illness||'', (HISP&&HISP.ed)||''].join('\n');
+  const TUBES = [
+    { mods:['靜脈留置針'], kw:/留置針|靜脈導管|周邊靜脈/, asm:false, def:'靜脈留置針存' },
+    { mods:['導尿管'], kw:/導尿管|foley/i, asm: values.urine_way==='導尿管', def:'導尿管' },   // 排泄：照評估選項文字
+    { mods:['鼻胃管'], kw:/鼻胃管|NG\s*tube/i, asm: values.eat_way==='鼻胃管灌食', def:'鼻胃管存' },
+    { mods:['引流管'], kw:/引流管|胸管|chest tube|JP|hemovac/i, asm:false, def:'引流管存' },
+    { mods:['其他管路','植入裝置'], kw:null, asm:false, def:'' } ];
+  TUBES.forEach(t=>{ const s2 = saidIn(t.mods); if(s2.length) s2.forEach(add); else if(t.def && (t.asm || (t.kw && t.kw.test(course)))) add(t.def); });
+  // 排泄：只寫人工造口、人工肛門（導尿管已在管路），照評估選項文字；其他（正常、小便型態）不寫
+  if(values.urine_way === '人工造口') add('人工造口');
+  if(values.stool_way === '人工肛門') add('人工肛門');
+  return out;
+}
+// E 段由系統組成（與 Peggy 確認）：衛教了解 → 陪伴（沒有家屬、看護就寫「獨自一人於病室」）→ 安全
+function eText(){
+  const withs = getWith();
+  const E = [];
+  E.push(`${joinCN(['病人', ...withs])}表示了解衛教內容`);
+  E.push(withs.length ? `${joinCN(withs)}陪伴` : '獨自一人於病室');
+  E.push(isBedbound() ? TPL['E安全_臥床'] : TPL['E安全']);
+  return E.join('，');
+}
+async function genAIRecord(){
+  if(RCD.ai && $('rec1').value.trim() && !confirm('重新產生會覆蓋目前的紀錄（包含你改過的內容），確定嗎？')) return;
+  $('genRec').disabled = true; $('genStat').textContent = 'AI 撰寫中，大約 5～15 秒…'; $('genNotes').innerHTML = '';
+  const d = $('rDate').value;
+  const p = {
+    today: new Date().toISOString().slice(0,10), fixedI: TPL['I固定處置'], withs: getWith(),
+    op: $('rName').value.trim() ? { name: $('rName').value.trim(), date: d ? relDay(d, $('rReport').value) : '' } : null,
+    front: oFront(),
+    obs: (RCD.obs||[]).filter(o=>o.on!==false && o.text&&o.text.trim() && !O_USED_MODS.includes(o.module) && !/水腫/.test(o.text)).map(o=>o.text.trim()),
+    teach: (RCD.teach||[]).filter(t=>t.on!==false && t.text&&t.text.trim()).map(t=>t.text.trim()),
+    activity: RCD.act && RCD.act.text ? RCD.act.text : '',
+    assessment: asmSummary(), his: hisText(HISP||{}),
+    tail: (typeof RESULT!=='undefined' && RESULT && RESULT.tr) ? String(RESULT.tr.text||'').slice(-900) : ''
+  };
+  try{
+    const r = await gs('genRecord', p);
+    const iTxt = [TPL['I固定處置'].replace(/[，,。\s]+$/,''), r.I].filter(Boolean).join('，');
+    const oTxt = [p.front.join('，'), r.O].filter(Boolean).join('，');
+    const txt = `${recHead()}O：${oTxt} I：${iTxt} E：${eText()}`.replace(/。\s*I：/,' I：').replace(/。\s*E：/,' E：').replace(/([^。])$/,'$1。');
+    $('rec1').value = txt; RCD.ai = true; RCD.edited = false; S.rec1_mode = 'ai'; S.rec1_ai = txt;
+    $('genStat').textContent = `已產生（${r.seconds} 秒・${r.model}）。請檢查、修改後按「確認紀錄」`;
+    $('genNotes').innerHTML = (r.notes||[]).length ? `<div class="missing">${r.notes.map(n=>'⚠ '+esc(n)).join('<br>')}</div>` : '';
+    countTodo();
+  }catch(e){
+    $('genStat').innerHTML = `<span class="note">AI 產生失敗：${esc(e.message||e)}。可以再按一次，或展開下方「用範本勾選組合」。</span>`;
+    if(!S.rec1_ai) S.rec1_ai = $('rec1').value;
+  }finally{ $('genRec').disabled = false; }
+}
+document.addEventListener('click', e=>{ if(e.target.id==='genRec') genAIRecord(); });
 $('btnRecordOpen').onclick = openRecord;
 $('recConfirm').onclick = ()=>{
   S.rec1_final = $('rec1').value;
@@ -1249,7 +1364,7 @@ $('recConfirm').onclick = ()=>{
   if(S.pending) setTimeout(openRate, 700);
 };
 function toggleName(){ const tc=TPL&&TPL['入院類型'][$('rType').value]; const show=!!(tc&&tc['O結尾']);
-  $('rNameWrap').style.display=show?'':'none'; $('rReasonWrap').style.display=show?'none':''; if(show) $('rNameLbl').textContent=tc['名稱欄位']; }
+  $('rReasonWrap').style.display=show?'none':''; }
 document.addEventListener('change', e=>{
   const t=e.target; if(!t.closest) return;
   if(!t.closest('.rec1')) return;
@@ -1264,9 +1379,9 @@ document.addEventListener('input', e=>{
   if(t.dataset.ot!==undefined){ RCD.obs[+t.dataset.ot].text=t.value; if(!RCD.edited){ $('rec1').value=buildRecord(); countTodo(); } }
   else if(t.dataset.tt!==undefined){ RCD.teach[+t.dataset.tt].text=t.value; if(!RCD.edited){ $('rec1').value=buildRecord(); countTodo(); } }
   else if(t.id==='rec1'){ RCD.edited=true; countTodo(); }
-  else if(t.id==='rName' && !RCD.edited){ $('rec1').value=buildRecord(); countTodo(); }
+  else if(t.id==='rName' && !RCD.edited && !RCD.ai){ $('rec1').value=buildRecord(); countTodo(); }
 });
-document.addEventListener('click', e=>{ if(e.target.id==='regenRec'){ if(!RCD.edited || confirm('依目前設定重新產生，會覆蓋手動修改的內容？')){ RCD.edited=false; refreshRecord(true); } } });
+document.addEventListener('click', e=>{ if(e.target.id==='regenRec'){ if((!RCD.edited && !RCD.ai) || confirm('用範本重新組合，會覆蓋目前的紀錄？')){ RCD.edited=false; RCD.ai=false; S.rec1_mode='template'; refreshRecord(true); } } });
 
 // ===== 單選可取消：再點一次已選的選項就取消 =====
 document.addEventListener('pointerdown', e=>{
@@ -1363,7 +1478,10 @@ function openReview(silent){
   const drops = Object.entries(ex.dropped||{}).filter(([k])=>FIELDS[k]).map(([k,v])=>`${FIELDS[k].label}（${esc(dropFmt(v))}）`);
   S.ai_dropped = ex.dropped||{};
   const dropHTML = drops.length ? `<div class="sub" style="margin:-4px 0 12px">🚫 已略過 AI 推測（逐字稿中找不到依據）：${drops.join('、')}</div>` : '';
-  $('missing').innerHTML = (ex.reduced ? `<div class="missing">⚠ ${esc(ex.reduced)}</div>` : '') + dropHTML + (missReq.length ? `<div class="missing"><b>對話中未提到、需手動評估的必填欄位（${missReq.length}）</b><br>${missReq.map(f=>`${f.tab}／${f.label}`).join('、')}</div>` : '');
+  const hal = (tr.dropped_segments||[]);
+  const mmss = x => `${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`;
+  const halHTML = hal.length ? `<details class="missing" style="background:#fff4e5;border-color:#f0c48a"><summary><b>⚠ 語音轉文字有 ${hal.length} 段疑似 Whisper 亂編的內容，已拿掉（點開看）</b></summary>${hal.map(h=>`<div style="margin-top:6px;font-size:13px">${mmss(h.start)}–${mmss(h.end)}｜${esc(h.why)}：${esc(h.text)}</div>`).join('')}<div class="sub" style="margin-top:6px">這幾段時間的對話沒有被轉成文字，相關欄位可能需要手動補。</div></details>` : '';
+  $('missing').innerHTML = halHTML + (ex.reduced ? `<div class="missing">⚠ ${esc(ex.reduced)}</div>` : '') + dropHTML + (missReq.length ? `<div class="missing"><b>對話中未提到、需手動評估的必填欄位（${missReq.length}）</b><br>${missReq.map(f=>`${f.tab}／${f.label}`).join('、')}</div>` : '');
   ITEMS.forEach(renderSrcv);
   initRecord(ex);
   $('revStat').textContent = `AI 填入 ${ITEMS.length} 個欄位`;
