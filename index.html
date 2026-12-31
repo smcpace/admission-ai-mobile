@@ -34,6 +34,10 @@ main{background:#fff;margin:0 14px 20px;padding:14px;min-height:300px}
 .row:last-child{border-bottom:none}
 .row.ai{background:var(--ai);box-shadow:inset 3px 0 0 var(--aiLine)}
 .row .lb{margin-right:4px}
+.pg{flex-basis:100%;margin:2px 0 0 0}.pgr{margin:3px 0}.pgr>b{display:inline-block;min-width:72px;color:var(--muted);font-weight:normal}
+details.pgr{display:inline-block;margin:3px 4px 3px 0}details.pgr[open]{display:block;margin:6px 0}details.pgr>summary{cursor:pointer;display:inline-block;min-width:72px;color:#333;padding:1px 8px;border:1px solid var(--line);border-radius:12px;margin-right:6px}
+details.pgr[open]>summary{background:#eef3f3}details.pgr>summary em{font-style:normal;background:var(--purple);color:#fff;border-radius:8px;padding:0 6px;margin-left:4px;font-size:12px}
+.painnote{color:var(--muted);padding:6px 10px 10px}
 .req{color:var(--req)}
 .opt{display:inline-flex;align-items:center;margin-right:12px;gap:4px;cursor:pointer}
 .opt input{width:17px;height:17px;accent-color:var(--radio);margin:0}
@@ -156,6 +160,7 @@ table.lg th{background:#f0f2f4}
     <button class="b ai" id="btnAI" style="display:none">🎙 AI 語音輔助</button>
     <button class="b ai" id="btnTs" style="background:#fff;color:var(--purple)" title="看這筆錄音的語音轉文字和 AI 原始擷取結果">📄 逐字稿／AI 結果</button>
     <button class="b ai" id="btnRecordOpen" style="background:#fff;color:var(--purple)">📝 第一筆護理紀錄</button>
+    <button class="b ai" id="btnPain" style="background:#fff;color:var(--purple)">🩹 疼痛評估</button>
     <button class="b ai" id="btnImport" style="display:none" title="匯入事先錄好的音檔（m4a、mp3、wav、webm）">📂 匯入音檔</button>
     <button class="b">✕ 取消</button><button class="b">暫存</button><button class="b">暫存並離開</button>
     <button class="b save" id="btnSave">儲存</button><button class="b">預覽</button>
@@ -291,6 +296,13 @@ table.lg th{background:#f0f2f4}
   <div class="mf"><button class="b" data-close="mRecord">稍後再說</button><button class="b save" id="recConfirm">確認紀錄</button></div>
 </div></div>
 
+<!-- 疼痛評估 -->
+<div class="mask" id="mPain"><div class="modal wide">
+  <div class="mh">🩹 疼痛評估 <span class="sub">（已帶入手機點選的值；對話有提到的以對話為準，可直接修改）</span> <button class="x" data-close="mPain">×</button></div>
+  <div class="mb"><div id="painMsg"></div><div class="box" id="painBox"></div></div>
+  <div class="mf"><button class="b" data-close="mPain">稍後再說</button><button class="b save" id="painConfirm">確認疼痛評估</button></div>
+</div></div>
+
 <!-- 評分 -->
 <div class="mask" id="mRate"><div class="modal">
   <div class="mh">試用回饋（10 秒）</div>
@@ -327,6 +339,33 @@ table.lg th{background:#f0f2f4}
 
 <script>
 // ===== 欄位結構（依現行入院評估介面） =====
+// ===== 疼痛（PQRSU，選項與手機疼痛頁相同；部位、影響、原因用「大類:細項」） =====
+const PAIN_R = {
+  '頭部':['左顳','右顳','後腦杓','頭頂','前額'],
+  '臉部':['左臉頰','右臉頰','鼻樑','左鼻孔','右鼻孔','下巴'],
+  '眼睛':['左眼','右眼','左眉','右眉','左眼皮','右眼皮'],
+  '耳朵':['左耳','右耳'],
+  '口腔':['左頰','右頰','上顎','下顎','咽喉','左舌','右舌','舌上','舌下','右嘴角','左嘴角','上唇','下唇'],
+  '頸部':['左頸','右頸','頸前','頸後'],
+  '肩膀':['左肩','右肩'],
+  '背部':['左肩胛','右肩胛','上背','脊椎','下背'],
+  '腰部':['左腰','右腰','正中'],
+  '手部':['左上臂','右上臂','左前臂','右前臂','左手掌','右手掌','左手背','右手背','左手腕','右手腕','左拇指','左食指','左中指','左無名指','左小指','右拇指','右食指','右中指','右無名指','右小指'],
+  '下肢':['左大腿','右大腿','左髖骨','右髖骨','左膝','右膝','左小腿','右小腿','左足踝內側','左足踝外側','右足踝內側','右足踝外側','左足背','右足背','左腳底','右腳底','左腳拇趾','左腳食趾','左腳中趾','左腳無名趾','左腳小趾','右腳拇趾','右腳食趾','右腳中趾','右腳無名趾','右腳小趾'],
+  '胸部':['左胸','右胸','左肋','右肋','縱膈腔','左鎖骨','右鎖骨','左乳','右乳','劍突'],
+  '腹部':['胃部','左上腹','右上腹','左下腹','右下腹','肚臍周圍','上腹','下腹','子宮'],
+  '會陰':['恥骨上聯合','左上陰唇','右上陰唇','左小陰唇','右小陰唇','陰道','尿道口','龜頭','陰莖','左側睪丸','右側睪丸'],
+  '臀部':['左臀','右臀','尾骨','肛門口']
+};
+const PAIN_Q = ['刺痛','刀割痛','鈍痛','悶痛','抽痛','壓痛','燒灼痛','感覺異常痛','戳痛','酸痛','脹痛','絞痛'];
+const PAIN_RELIEF = ['按摩','熱敷','冷敷','不動','不碰觸','翻身'];
+const PAIN_WORSE = ['按摩','移動','碰觸','咳嗽','進食','活動受限'];
+const PAIN_U = [['睡眠',['不易入睡','睡眠中斷','沒有睡飽']],['一般活動',['無法久坐','無法久站','沒有走動']],['食慾',['無法進食','食慾減少','禁食中']],
+  ['注意力',['無法集中','恍神']],['情緒',['憤怒','哭泣','憂鬱','焦慮','自殺意圖']],['人際關係',['暴躁','易怒','不安','冷淡']]];
+const PAIN_CAUSE = [['疾病',['骨頭轉移','神經浸潤','腫瘤壓迫','阻塞','牽扯','輻射']],['治療',['手術','化學治療','放射線治療','檢查','侵入性治療']]];
+const pairs = list => list.flatMap(([a,xs])=>xs.map(x=>a+':'+x));
+const PAIN_IDS = ['pain_has','pain_s','pain_r','pain_q','pain_relief','pain_worse','pain_u','pain_cause','pain_other'];
+const PAIN_EX = { pain_q:['無','無法說出'], pain_u:['無'], pain_cause:['暫時無法評估'] };   // 互斥選項（同手機）
 const R = (id,label,options,o={}) => ({id,label,type:'radio',options,req:true,...o});
 const C = (id,label,options,o={}) => ({id,label,type:'checkbox',options,req:true,...o});
 const SELF = ['完全依賴','部分依賴','支持性衛教'];
@@ -373,7 +412,16 @@ const SCHEMA = [
    R('activity_will','活動意願',['主動','需協助','無意願']),
    R('sleep','睡眠型態',['正常','失眠','服藥助睡'],{sub:{id:'sleep_hours',label:'每天約睡眠',type:'number',unit:'小時',req:true,when:null}}),
    {id:'peds4',label:'兒科專用-肌肉張力',type:'flag',ai:false}]},
- {tab:'疼痛評估', pending:true, fields:[]},
+ {tab:'疼痛評估', pain:true, fields:[
+   R('pain_has','有無疼痛',['無','有']),
+   R('pain_s','強度 S（分數）',[...Array(11).keys()].map(String).concat('無法量化'),{req:false}),
+   C('pain_r','部位 R',pairs(Object.entries(PAIN_R)),{req:false,grouped:'fold'}),
+   C('pain_q','性質 Q',[...PAIN_Q,'無','無法說出'],{req:false}),
+   C('pain_relief','緩解 P',PAIN_RELIEF,{req:false}),
+   C('pain_worse','加劇 P',PAIN_WORSE,{req:false}),
+   C('pain_u','影響 U',pairs(PAIN_U).concat('無'),{req:false,grouped:true}),
+   C('pain_cause','疼痛原因（護理人員判斷）',pairs(PAIN_CAUSE).concat(['心理因素','靈性因素','暫時無法評估']),{req:false,grouped:true}),
+   {id:'pain_other',label:'其它／備註',type:'text',wide:true,req:false}]},
  {tab:'社會互動', fields:[
    R('religion','宗教信仰',['無','民間信仰','佛教','道教','一貫道','基督教','天主教','回教','伊斯蘭教','猶太教','東正教']),
    R('living','居住狀況',['居家','獨居','機構']),
@@ -430,11 +478,31 @@ const HINTS = {
   habit_sub:'僅限藥物濫用、成癮相關陳述。過敏史、慢性病史、一般用藥皆不得作為依據，未問到填「未取得」',
   caregiver:'太太、先生→配偶；兒子、女兒、媳婦、女婿→子女；看護、外籍看護→外傭',
   finance:'自己或家人支付醫療費→自行負擔；低收入戶、社會補助→社會救助',
+  admit_way:'入院方式。只有對話明確講到病人怎麼進病房才填（例：坐輪椅上來→輪椅；躺推床、救護車擔架送上來→推床；自己走進來→走路；抱進來→抱入），沒提到不要填（維持手機選項）',
+  air_special:'呼吸特殊狀況。只有對話或護理師口述明確提到氣切、氣管插管、呼吸輔助器（BiPAP、呼吸器）、全喉切除、氧氣治療（鼻導管、面罩、氧氣）才填「有」並勾選項目；明確說沒有使用才填「無」；沒提到不要填（維持手機選項）',
+  wound:'傷口。對話或護理師口述明確提到身上有傷口（手術傷口、擦傷、褥瘡等）→有；明確說沒有傷口→無；只提到舊疤痕不算傷口；沒提到不要填（維持手機選項）',
+  drain:'引流管。對話或護理師口述明確提到引流管（JP、Hemovac、胸管、PTCD 等）→有；明確說沒有→無；導尿管、鼻胃管不算引流管；沒提到不要填（維持手機選項）',
+  adl_eat:'進食。ADL：只有病人或家屬明確說到這一項需要別人幫忙的程度才填，沒提到不要填（維持手機選項）。全部要別人做→完全依賴；需要部分協助（扶著、準備好後自己做）→部分依賴；可以自己完成→支持性衛教',
+  adl_dress:'穿衣修飾（換衣服、梳洗）。ADL：只有病人或家屬明確說到這一項需要別人幫忙的程度才填，沒提到不要填（維持手機選項）。全部要別人做→完全依賴；需要部分協助（扶著、準備好後自己做）→部分依賴；可以自己完成→支持性衛教',
+  adl_bath:'沐浴如廁（洗澡、上廁所）。ADL：只有病人或家屬明確說到這一項需要別人幫忙的程度才填，沒提到不要填（維持手機選項）。全部要別人做→完全依賴；需要部分協助（扶著、準備好後自己做）→部分依賴；可以自己完成→支持性衛教',
+  adl_bed:'床上活動（翻身、坐起）。ADL：只有病人或家屬明確說到這一項需要別人幫忙的程度才填，沒提到不要填（維持手機選項）。全部要別人做→完全依賴；需要部分協助（扶著、準備好後自己做）→部分依賴；可以自己完成→支持性衛教',
+  adl_general:'一般活動（下床走路、移位）。ADL：只有病人或家屬明確說到這一項需要別人幫忙的程度才填，沒提到不要填（維持手機選項）。全部要別人做→完全依賴；需要部分協助（扶著、準備好後自己做）→部分依賴；可以自己完成→支持性衛教',
+  pain_has:'目前有沒有疼痛。病人或家屬明確說現在會痛→有；明確說現在不痛→無；只講以前痛過、現在不痛→無；沒提到不要填（維持手機選項）',
+  pain_s:'疼痛分數 0～10。只有病人明確說出幾分才填（「大概 6 分」→6，說範圍取最大值）；只說很痛、有點痛而沒說分數，不要填，不可由形容詞換算分數；護理師口述病人無法用數字表達→無法量化',
+  pain_r:'疼痛部位，可複選，值的格式是「大類:細項」。只有明確講到部位才填，選最接近的細項（肚子右下方→腹部:右下腹；胃痛→腹部:胃部）；講不出細項或對不上任何選項，不要硬套、不要填，把原話寫在 pain_other',
+  pain_q:'疼痛性質，可複選。刺刺的→刺痛；悶悶的→悶痛；痠痠的→酸痛；脹脹的→脹痛；一陣一陣絞著痛→絞痛；燒燒熱熱的→燒灼痛；一抽一抽→抽痛；壓了才痛→壓痛；病人說不出怎麼痛→無法說出。說法對不上選項時不要硬套、不要填，把原話寫在 pain_other',
+  pain_relief:'什麼情況會比較不痛，只能選選項（不動、熱敷、冷敷、按摩、不碰觸、翻身）。對不上選項（如吃止痛藥、躺著休息）不要硬套、不要填，把原話寫在 pain_other',
+  pain_worse:'什麼情況會更痛，只能選選項（移動、碰觸、咳嗽、進食、按摩、活動受限）。對不上選項不要硬套、不要填，把原話寫在 pain_other',
+  pain_u:'疼痛對生活的影響，可複選，值的格式是「項目:細項」。痛到睡不著→睡眠:不易入睡；半夜痛醒→睡眠:睡眠中斷；痛到吃不下→食慾:食慾減少；痛到沒辦法走→一般活動:沒有走動。明確說不影響生活→無；沒提到不要填',
+  pain_cause:'疼痛原因，屬於護理人員判斷：只有護理師口述明確說出原因才填（例：護理師說「傷口痛是手術造成的」→治療:手術）；病人或家屬自己猜的原因不要填',
+  pain_other:'疼痛的其他描述：病人說的疼痛內容對不上選項時，照原話精簡記錄，前面標項目（例：「部位：肚子右邊；緩解：吃止痛藥會好一點」）；沒有就不要填',
   compliance:'依病人陳述：願意配合衛教→配合健康指導；按時吃藥→規則用藥；有固定回診→定期返診；明確表示不配合→不配合',
 };
-// AI 擷取範圍：入院評估中需問病人或家屬才能取得的 23 個欄位（觀察類、系統類欄位由護理師填寫）
+// AI 擷取範圍：需問病人或家屬才能取得的欄位，加上手機點選的欄位（對話有提到以對話為準）（觀察類、系統類欄位由護理師填寫）
 const AI_SCOPE = new Set(['nationality','marital','edu','lang','job','present_illness','past_history','eat_way','eat_status','food_taboo',
-  'urine_way','urine_type','stool_way','stool_type','sleep','sleep_hours','religion','living','long_med','habit_sub','caregiver','finance','compliance']);
+  'urine_way','urine_type','stool_way','stool_type','sleep','sleep_hours','religion','living','long_med','habit_sub','caregiver','finance','compliance',
+  'adl_eat','adl_dress','adl_bath','adl_bed','adl_general','admit_way','air_special','wound','drain',
+  'pain_has','pain_s','pain_r','pain_q','pain_relief','pain_worse','pain_u','pain_cause','pain_other']);   // 手機點選的欄位：對話有提到以對話為準，沒提到用手機的選項
 const FIELDS = {};
 SCHEMA.forEach(t=>t.fields.forEach(f=>{
   const reg = x => { x.tab=t.tab; FIELDS[x.id]=x; };
@@ -461,7 +529,7 @@ const NIS_DEFAULTS = {
   consciousness:'清醒', vision:'清晰', hearing:'清晰', risk_factor:'無',
   ability_limit:'無', body_image:'無', adjust:'適應',
   long_med:'無', habit_sub:'無', compliance:['配合健康指導'],
-  cg_know:'完全瞭解', cg_ability:'佳', finance:'自行負擔'
+  cg_know:'完全瞭解', cg_ability:'佳', finance:'自行負擔', pain_has:'無'
 };
 function applyNisDefaults(){ Object.keys(NIS_DEFAULTS).forEach(k=>{ if(FIELDS[k] && (values[k]==null || (Array.isArray(values[k])&&!values[k].length))) values[k] = structuredClone(NIS_DEFAULTS[k]); }); autoGCS(); }
 
@@ -485,8 +553,18 @@ function renderTabs(){
   }).join('');
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{curTab=+b.dataset.i;renderTabs();renderPanel();});
 }
+let CTL_PREFIX = '';   // 疼痛視窗用 pm_，避免和分頁的同名選項互相影響
+function groupedBoxes(f, v, name){
+  const g = {}; f.options.forEach(o=>{ const [a,b] = o.includes(':') ? o.split(':') : ['', o]; (g[a]=g[a]||[]).push([o,b]); });
+  const box = ([o,b]) => `<label class="opt"><input type="checkbox" name="${name}" value="${esc(o)}" ${(v||[]).includes(o)?'checked':''}>${esc(b)}</label>`;
+  return `<div class="pg">${Object.entries(g).map(([a,xs])=>{
+    const n = xs.filter(([o])=>(v||[]).includes(o)).length;
+    if(f.grouped==='fold' && a) return `<details class="pgr" ${n?'open':''}><summary>${esc(a)}${n?`<em>${n}</em>`:''}</summary>${xs.map(box).join('')}</details>`;
+    return `<div class="pgr">${a?`<b>${esc(a)}</b>`:''}${xs.map(box).join('')}</div>`; }).join('')}</div>`;
+}
 function ctl(f, inReview){
-  const v = values[f.id], name = (inReview?'rv_':'')+f.id;
+  const v = values[f.id], name = (inReview?'rv_':CTL_PREFIX)+f.id;
+  if(f.type==='checkbox' && f.grouped) return groupedBoxes(f, v, name);
   if(f.type==='radio') return f.options.map(o=>`<label class="opt"><input type="radio" name="${name}" value="${esc(o)}" ${v===o?'checked':''}>${esc(o)}</label>`).join('');
   if(f.type==='checkbox') return f.options.map(o=>`<label class="opt"><input type="checkbox" name="${name}" value="${esc(o)}" ${(v||[]).includes(o)?'checked':''}>${esc(o)}</label>`).join('');
   if(f.type==='select') return `<select name="${name}"><option value=""></option>${f.options.map(o=>`<option ${v===o?'selected':''}>${o}</option>`).join('')}</select>`;
@@ -518,10 +596,19 @@ function rowHTML(f){
   const phTag = ph ? (phd ? '<span class="tag phd">手機預設值，請確認</span>' : '<span class="tag ph">手機</span>') : '';
   if(ph) return `<div class="row ${phd?'phonedef':'phone'}">${star}<span class="lb">${esc(f.label)}:</span>${ctl(f)}${sub}${phTag}</div>`;
   if(f.type==='textarea') return `<div class="row ${ai?'ai':''}" style="display:block">${star}${ai?tag(f.id):''}<div style="margin-top:4px">${ctl(f)}</div></div>`;
-  return `<div class="row ${ai?'ai':''}">${star}<span class="lb">${esc(f.label)}:</span>${ctl(f)}${sub}${ai?'<span class="tag">AI</span>':''}</div>`;
+  const ov = PHONE.override && PHONE.override.get(f.id);
+  const ovTag = ov ? `<span class="tag phd" title="對話有提到，以對話為準">對話優先（手機：${esc(Array.isArray(ov.phone_value)?ov.phone_value.map(x=>String(x).replace(':',' ')).join('、'):(ov.phone_value??'未點'))}）</span>` : '';
+  return `<div class="row ${ai?'ai':''}">${star}<span class="lb">${esc(f.label)}:</span>${ctl(f)}${sub}${ai?'<span class="tag">AI</span>':''}${ovTag}</div>`;
+}
+function painHTML(){
+  const has = values.pain_has === '有';
+  const rows = SCHEMA.find(t=>t.pain).fields.filter(f=> has || f.id==='pain_has').map(rowHTML).join('');
+  const conf = S && S.pain_confirmed_at ? `<div class="painnote">✔ 疼痛評估已確認（${new Date(S.pain_confirmed_at).toLocaleTimeString('zh-TW',{hour12:false,hour:'2-digit',minute:'2-digit'})}）</div>` : '';
+  return conf + rows + (has ? '' : '<div class="painnote">目前為「無疼痛」。病人有疼痛時選「有」，就會展開完整的疼痛評估。</div>');
 }
 function renderPanel(){
   const t = SCHEMA[curTab];
+  if(t.pain){ $('panel').innerHTML = `<div class="box">${painHTML()}</div>`; return; }
   if(t.pending){ $('panel').innerHTML = `<div class="pending">「${t.tab}」頁的欄位尚未提供截圖，補上後即可加入 AI 擷取。</div>`; return; }
   $('panel').innerHTML = `<div class="box">${t.fields.map(rowHTML).join('')}</div>`;
 }
@@ -545,17 +632,24 @@ function autoGCS(){
     GCS_IDS.forEach(id=>{ if(autoSet.has(id)){ values[id]=null; autoSet.delete(id); } });
   }
 }
-$('panel').addEventListener('change', e=>{
-  const n = e.target.name; if(!n) return;
+function formChange(e, root, rerender){
+  const n = (e.target.name||'').replace(/^pm_/,''); if(!n) return;
   if(n==='assess_date'||n==='assess_time'){ values[n]=e.target.value; return; }
   const f = FIELDS[n]; if(!f) return;
-  values[n] = f.type==='flag' ? e.target.checked : readControl($('panel'), f);
-  const pk = f.parent || n; if(PHONE.set.has(pk) && !PHONE.edited.has(pk)){ PHONE.edited.add(pk); renderPanel(); }
+  values[n] = f.type==='flag' ? e.target.checked : readControl(root, f, root.id==='painBox'?'pm_':'');
+  let redraw = false;
+  // 疼痛：互斥選項（同手機）；改回「無」時清掉其他疼痛欄位
+  if(PAIN_EX[n] && e.target.checked){ const ex = PAIN_EX[n], v = e.target.value;
+    values[n] = ex.includes(v) ? [v] : (values[n]||[]).filter(x=>!ex.includes(x));
+    if(v==='暫時無法評估'){ values.pain_relief = []; values.pain_worse = []; } redraw = true; }
+  if(n==='pain_has'){ if(values.pain_has==='無') PAIN_IDS.slice(1).forEach(k=>{ values[k] = FIELDS[k].type==='checkbox' ? [] : null; }); redraw = true; }
+  const pk = f.parent || n; if(PHONE.set.has(pk) && !PHONE.edited.has(pk)){ PHONE.edited.add(pk); redraw = true; }
   if(GCS_IDS.includes(n)) GCS_IDS.forEach(id=>autoSet.delete(id));   // 護理師動過任一 GCS 值，三個值都以護理師為準
   const before = GCS_IDS.map(id=>values[id]).join();
   autoGCS();
-  if(f.sub || f.parent || before!==GCS_IDS.map(id=>values[id]).join()) renderPanel();
-});
+  if(redraw || f.sub || f.parent || before!==GCS_IDS.map(id=>values[id]).join()) rerender();
+}
+$('panel').addEventListener('change', e=>formChange(e, $('panel'), renderPanel));
 $('panel').addEventListener('input', e=>{ const f=FIELDS[e.target.name]; if(f&&['text','textarea','number'].includes(f.type)) values[f.id]=readControl($('panel'),f); });
 $('btnSave').onclick = ()=>{
   const miss = Object.values(FIELDS).filter(f=>f.req && isInput(f) && (f.parent ? false : (values[f.id]==null || (Array.isArray(values[f.id])&&!values[f.id].length))));
@@ -1283,7 +1377,7 @@ function recHead(){
     .replace('{入院地點}', $('rPlace').value||TODO('入院地點')).replace('{入院方式}', $('rWay').value||TODO('入院方式')).replace('{陪同}', withs.length ? joinCN(withs)+'陪伴' : T['獨自入院']);
 }
 function asmSummary(){
-  const skip = new Set(['gcs_e','gcs_v','gcs_m','present_illness','past_history','assess_dt','nationality','admit_place','admit_way','marital','edu','lang','job','religion','sleep_hours']);
+  const skip = new Set([...PAIN_IDS,'gcs_e','gcs_v','gcs_m','present_illness','past_history','assess_dt','nationality','admit_place','admit_way','marital','edu','lang','job','religion','sleep_hours']);
   const rows = [];
   Object.values(FIELDS).forEach(f=>{
     if(skip.has(f.id) || f.type==='flag') return;
@@ -1338,6 +1432,7 @@ function oFront(){
   // 排泄：只寫人工造口、人工肛門（導尿管已在管路），照評估選項文字；其他（正常、小便型態）不寫
   if(values.urine_way === '人工造口') add('人工造口');
   if(values.stool_way === '人工肛門') add('人工肛門');
+  add(painSentence());   // 疼痛分數大於 3 分才寫
   return out;
 }
 // E 段由系統組成（與 Peggy 確認）：衛教了解 → 陪伴（沒有家屬、看護就寫「獨自一人於病室」）→ 安全
@@ -1381,6 +1476,32 @@ async function genAIRecord(auto){
 }
 document.addEventListener('click', e=>{ if(e.target.id==='genRec') genAIRecord(false); });
 $('btnRecordOpen').onclick = openRecord;
+// ===== 疼痛評估視窗（和第一筆護理紀錄一樣獨立一個按鈕；分頁「疼痛評估」顯示結果） =====
+function renderPain(){
+  CTL_PREFIX = 'pm_'; $('painBox').innerHTML = painHTML(); CTL_PREFIX = '';
+  const ov = PAIN_IDS.filter(k=>PHONE.override && PHONE.override.has(k)).length;
+  $('painMsg').innerHTML = ov ? `<div class="sub" style="margin-bottom:6px">有 ${ov} 項依對話內容修改了手機的選項（標「對話優先」），請確認。</div>` : '';
+}
+$('btnPain').onclick = ()=>{ S.pain_open = Date.now(); renderPain(); show('mPain'); };
+$('painBox').addEventListener('change', e=>formChange(e, $('painBox'), renderPain));
+$('painBox').addEventListener('input', e=>{ const f=FIELDS[(e.target.name||'').replace(/^pm_/,'')]; if(f&&['text','textarea','number'].includes(f.type)) values[f.id]=readControl($('painBox'),f,'pm_'); });
+$('painConfirm').onclick = ()=>{
+  S.pain_confirmed_at = new Date().toISOString();
+  S.pain_seconds = (S.pain_seconds||0) + Math.round((Date.now()-(S.pain_open||Date.now()))/1000);
+  S.pain_final = Object.fromEntries(PAIN_IDS.map(k=>[k, values[k]??null]));
+  hide('mPain'); renderPanel();
+  const ps = painSentence();
+  toast(ps ? `（模擬）疼痛評估已確認。分數大於 3 分，第一筆護理紀錄會帶入「${ps}」${S.rec1_ai?'，已產生的紀錄請按「↻ 重新產生」':''}。` : '（模擬）疼痛評估已確認。', 5000);
+};
+// 第一筆護理紀錄：疼痛分數大於 3 分才寫入 O（例：右下腹悶痛，疼痛分數6分）
+function painSentence(){
+  const sc = values.pain_s;
+  if(values.pain_has!=='有' || !/^\d+$/.test(sc||'') || +sc <= 3) return '';
+  const loc = (values.pain_r||[]).map(x=>x.split(':')[1]).join('、');
+  const q = (values.pain_q||[]).filter(x=>!PAIN_EX.pain_q.includes(x)).join('、');
+  const what = loc || q ? `${loc}${q || '疼痛'}，` : '';
+  return `${what}疼痛分數${sc}分`;
+}
 $('recConfirm').onclick = ()=>{
   S.rec1_final = $('rec1').value;
   hide('mRecord'); renderPanel();
@@ -1553,15 +1674,31 @@ $('revClose').onclick = cancelReview; $('revCancel').onclick = cancelReview;
 $('revImport').onclick = ()=>{
   if($('tsArea').style.display!=='none') $('tsEdit').click();
   let n=0;
+  PHONE.override = PHONE.override || new Map(); PHONE.override.clear();
   ITEMS.forEach(it=>{ if(it.del || it.value==null || (Array.isArray(it.value)&&!it.value.length)) return;
-    const f=FIELDS[it.id]; values[it.id]=it.value; aiSet.add(it.id); n++;
+    const f=FIELDS[it.id];
+    // 手機點選的欄位：對話有提到就以對話為準；和手機一樣就維持手機標示
+    const pk = it.id==='air_special_items' ? 'air_special' : it.id;
+    if(PHONE.set.has(pk)){
+      const pv = (S.phone_values||{})[it.id];
+      if(same(pv, it.value)){ it.tier = '手機（對話相同）'; return; }
+      PHONE.override.set(pk, { id: it.id, phone_value: pv ?? null, ai_value: it.value, touched_on_phone: PHONE.touched.has(pk) });
+      PHONE.set.delete(pk); it.tier = '手機→對話優先'; it.note = [it.note, `手機原為「${Array.isArray(pv)?pv.join('、'):(pv??'未點')}」`].filter(Boolean).join('；');
+    }
+    values[it.id]=it.value; aiSet.add(it.id); n++;
     if(f.parent && FIELDS[f.parent].type==='radio' && f.when && values[f.parent]==null){ values[f.parent]=f.when; aiSet.add(f.parent); }
     if(f.parent && FIELDS[f.parent].type==='checkbox' && f.when){ const p=values[f.parent]||[]; if(!p.includes(f.when)) values[f.parent]=[...p,f.when]; }
   });
+  // 對話講到疼痛的細節（分數、部位、性質…），但有無疼痛仍是「無」→ 改成「有」
+  if(PAIN_IDS.slice(1,7).some(k=>aiSet.has(k)) && values.pain_has!=='有'){
+    if(PHONE.set.has('pain_has')){ PHONE.override.set('pain_has', { id:'pain_has', phone_value: values.pain_has??null, ai_value:'有', touched_on_phone: PHONE.touched.has('pain_has') }); PHONE.set.delete('pain_has'); }
+    values.pain_has = '有'; aiSet.add('pain_has');
+  }
   S.review_seconds = Math.round((Date.now()-S.review_open)/1000);
   S.items = ITEMS.map(it=>{ const f=FIELDS[it.id]; return {id:it.id, tab:f.tab, label:f.parent?`${FIELDS[f.parent].label}－${f.label}`:f.label, ai_value:it.ai, final_value:it.del?null:it.value, status:(it.del||it.value==null||it.value===''||(Array.isArray(it.value)&&!it.value.length))?'刪除':same(it.ai,it.value)?'採用':'修改', tier:it.tier, source:it.src||'', note:it.note||''}; });
   S.transcript_ai = RESULT.tr.text; S.transcript_final = tsText; S.pending = true;
   S.phone_fields = [...PHONE.set].map(k=>({id:k, label:FIELDS[k].label, phone_value:(S.phone_values||{})[k]??null, touched_on_phone:PHONE.touched.has(k)}));
+  S.phone_override = [...PHONE.override.values()].map(o=>({...o, label:FIELDS[o.id].label}));   // 研究：手機的值被對話覆蓋（另外記一類）
   S.record = {type:$('rType').value, with:getWith(), teach:(RCD.teach||[]).map(t=>({text:t.text,on:t.on})), obs:RCD.obs.map(o=>({module:o.module,text:o.text,on:o.on,flag:o.flag||''})), from_assessment:mergedObs().asm.map(o=>o.text), dropped:RCD.dropped, activity:RCD.act, todo_left:($('rec1').value.match(/【待填：/g)||[]).length, edited:RCD.edited};
   if(!values.admit_place && $('rPlace').value) values.admit_place=$('rPlace').value;
   if(!values.admit_way && $('rWay').value) values.admit_way=$('rWay').value;
@@ -1698,6 +1835,17 @@ $('jobList').addEventListener('click', async e=>{
   try{ const job = await gs('mGet', {job_id:id}); applyJob(job); }
   catch(err){ toast('讀取失敗：'+err.message, 6000); e.target.disabled=false; e.target.textContent='帶入'; }
 });
+// 手機疼痛頁的格式 → 桌機疼痛欄位（只放有值的，沒點的交給對話或留空）
+function painFlat(p){
+  if(!p || p.has!=='有') return { pain_has:'無' };
+  const J = o => Object.entries(o||{}).flatMap(([k,xs])=>(xs||[]).map(x=>k ? k+':'+x : x));
+  const o = { pain_has:'有' }, put = (k,v) => { if(v!=null && v!=='' && !(Array.isArray(v)&&!v.length)) o[k] = v; };
+  put('pain_s', p.S ? String(p.S) : ''); put('pain_r', J(p.R)); put('pain_q', p.Q); put('pain_relief', p.P_relief); put('pain_worse', p.P_worse);
+  put('pain_u', J(p.U)); put('pain_cause', J(p.P_cause));
+  const L = {s:'強度', r:'部位', q:'性質', u:'影響', p:'原因'};
+  put('pain_other', Object.entries(p.other||{}).filter(([,v])=>String(v||'').trim()).map(([k,v])=>`${L[k]||k}：${String(v).trim()}`).join('；'));
+  return o;
+}
 function applyJob(job){
   const m = job.meta || {};
   // 個案與 HIS 參考資料
@@ -1709,8 +1857,9 @@ function applyJob(job){
   Object.keys(values).forEach(k=>{ if(k!=='assess_date' && k!=='assess_time') delete values[k]; });
   aiSet.clear(); autoSet.clear(); applyNisDefaults();
   // 手機點選欄位：直接寫入入院評估（不經 AI）
-  PHONE.set.clear(); PHONE.touched = new Set(m.phone_touched||[]); PHONE.edited.clear();
+  PHONE.set.clear(); PHONE.touched = new Set(m.phone_touched||[]); PHONE.edited.clear(); PHONE.override = new Map();
   const pv = m.phone_values || {};
+  if(pv.pain){ const fp = painFlat(pv.pain); Object.assign(pv, fp); if((m.phone_touched||[]).includes('pain')) Object.keys(fp).forEach(k=>PHONE.touched.add(k)); }
   Object.keys(pv).forEach(k=>{ if(!FIELDS[k]) return; values[k] = pv[k]; aiSet.delete(k); PHONE.set.add(k==='air_special_items'?'air_special':k); });
   if(pv.air_special==='無') values.air_special_items = [];
   if(m.admit_place && !values.admit_place) values.admit_place = m.admit_place;
