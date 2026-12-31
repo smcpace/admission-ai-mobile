@@ -708,13 +708,16 @@ const CASES = [
  {id:'S08', name:'S08 下腹痛（急診入院・婦科）',
   ed:'{昨天} 下腹痛三天，至本院急診求治，行腹部及陰道超音波：骨盆腔積液，懷疑黃體囊破裂。\n抽血：hsCRP:6.7mg/dL、Hb 10.2g/dL、CA-125 78.5U/mL。\n子宮頸細菌培養檢體一套。\n急診用藥：Tranexamic acid 2AMP IVA Q8H、Flomoxef 1000MG IVA Q8H。\n預計明日行Exploratory Laparoscopic Surgery手術，醫師建議入院續治療。',
   dc:NOREC, ph:'1.民國110年，剖腹產。'},
+ {id:'S09', name:'S09 跌倒腰椎骨折（急診入院・臥床）',
+  ed:'{昨天} 急診 骨盆X光：雙側髖關節輕度骨關節炎改變。\n脊椎X光：T12和L1壓迫性骨折。\n脊椎核磁共振：L1椎體急性壓迫性骨折合併骨髓水腫。\n抽血：HGB 10.4g/dL、ANC 7649/uL、APTT：P：23.9SEC。\n使用藥物：Ramgic 50mg IVA Q8HPRN、Traceton 0.5TAB PO BID&HS、南光0.45% Saline 1000mL IVD QD。\n外帶14Fr.矽質導尿管留置（{4天前}放置），引流黃色尿液順暢。\n住院持續治療。',
+  dc:'民國115年3月，泌尿道感染。', ph:'1.(年份不詳)高血壓，規則服藥。\n2.民國113年，神經性膀胱，長期留置導尿管。'},
  {id:'OB', name:'產科剖腹產（首次來院）', ed:NOREC, dc:NOREC, ph:NOREC},
  {id:'NONE', name:'不使用 HIS 資料', ed:NOREC, dc:NOREC, ph:NOREC},
  {id:'X', name:'自行貼上', ed:'', dc:'', ph:''}
 ];
 const REF_T = {ed:['本次急診轉入摘要','無急診轉入紀錄'], dc:['上次出院原因','無上次住院資料'], ph:['上次過去病史','無上次住院資料']};
 const rocDay = off=>{ const d=new Date(Date.now()+off*864e5); return `${d.getFullYear()-1911}/${d.getMonth()+1}/${d.getDate()}`; };
-const fillDay = s => s==null ? s : s.replace(/\{昨天\}/g, rocDay(-1));
+const fillDay = s => s==null ? s : s.replace(/\{昨天\}/g, rocDay(-1)).replace(/\{(\d+)天前\}/g, (m, n) => rocDay(-Number(n)));
 let CASE_ID = 'S04';
 try{ CASE_ID = localStorage.getItem('caseId') || 'S04'; }catch(e){}
 $('caseSel').innerHTML = CASES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
