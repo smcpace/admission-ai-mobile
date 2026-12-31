@@ -482,11 +482,11 @@ const HINTS = {
   air_special:'呼吸特殊狀況。只有對話或護理師口述明確提到氣切、氣管插管、呼吸輔助器（BiPAP、呼吸器）、全喉切除、氧氣治療（鼻導管、面罩、氧氣）才填「有」並勾選項目；明確說沒有使用才填「無」；沒提到不要填（維持手機選項）',
   wound:'傷口。對話或護理師口述明確提到身上有傷口（手術傷口、擦傷、褥瘡等）→有；明確說沒有傷口→無；只提到舊疤痕不算傷口；沒提到不要填（維持手機選項）',
   drain:'引流管。對話或護理師口述明確提到引流管（JP、Hemovac、胸管、PTCD 等）→有；明確說沒有→無；導尿管、鼻胃管不算引流管；沒提到不要填（維持手機選項）',
-  adl_eat:'進食。ADL：只有病人或家屬明確說到這一項需要別人幫忙的程度才填，沒提到不要填（維持手機選項）。全部要別人做→完全依賴；需要部分協助（扶著、準備好後自己做）→部分依賴；可以自己完成→支持性衛教',
-  adl_dress:'穿衣修飾（換衣服、梳洗）。ADL：只有病人或家屬明確說到這一項需要別人幫忙的程度才填，沒提到不要填（維持手機選項）。全部要別人做→完全依賴；需要部分協助（扶著、準備好後自己做）→部分依賴；可以自己完成→支持性衛教',
-  adl_bath:'沐浴如廁（洗澡、上廁所）。ADL：只有病人或家屬明確說到這一項需要別人幫忙的程度才填，沒提到不要填（維持手機選項）。全部要別人做→完全依賴；需要部分協助（扶著、準備好後自己做）→部分依賴；可以自己完成→支持性衛教',
-  adl_bed:'床上活動（翻身、坐起）。ADL：只有病人或家屬明確說到這一項需要別人幫忙的程度才填，沒提到不要填（維持手機選項）。全部要別人做→完全依賴；需要部分協助（扶著、準備好後自己做）→部分依賴；可以自己完成→支持性衛教',
-  adl_general:'一般活動（下床走路、移位）。ADL：只有病人或家屬明確說到這一項需要別人幫忙的程度才填，沒提到不要填（維持手機選項）。全部要別人做→完全依賴；需要部分協助（扶著、準備好後自己做）→部分依賴；可以自己完成→支持性衛教',
+  adl_eat:'進食。ADL 五項（進食、穿衣修飾、沐浴如廁、床上活動、一般活動）共同規則：只有病人或家屬明確說到該項需要別人幫忙的程度才填，沒提到不要填（維持手機選項）。全部要別人做→完全依賴；需要部分協助（扶著、準備好後自己做）→部分依賴；可以自己完成→支持性衛教',
+  adl_dress:'穿衣修飾（換衣服、梳洗）。依 ADL 共同規則（見進食）',
+  adl_bath:'沐浴如廁（洗澡、上廁所）。依 ADL 共同規則（見進食）',
+  adl_bed:'床上活動（翻身、坐起）。依 ADL 共同規則（見進食）',
+  adl_general:'一般活動（下床走路、移位）。依 ADL 共同規則（見進食）',
   pain_has:'目前有沒有疼痛。病人或家屬明確說現在會痛→有；明確說現在不痛→無；只講以前痛過、現在不痛→無；沒提到不要填（維持手機選項）',
   pain_s:'疼痛分數 0～10。只有病人明確說出幾分才填（「大概 6 分」→6，說範圍取最大值）；只說很痛、有點痛而沒說分數，不要填，不可由形容詞換算分數；護理師口述病人無法用數字表達→無法量化',
   pain_r:'疼痛部位，可複選，值的格式是「大類:細項」。只有明確講到部位才填，選最接近的細項（肚子右下方→腹部:右下腹；胃痛→腹部:胃部）；講不出細項或對不上任何選項，不要硬套、不要填，把原話寫在 pain_other',
@@ -1673,7 +1673,7 @@ $('revClose').onclick = cancelReview; $('revCancel').onclick = cancelReview;
 $('revImport').onclick = ()=>{
   if($('tsArea').style.display!=='none') $('tsEdit').click();
   let n=0;
-  PHONE.override = PHONE.override || new Map(); PHONE.override.clear();
+  PHONE.override = PHONE.override || new Map(); PHONE.override.clear(); PHONE.kept = [];
   ITEMS.forEach(it=>{ if(it.del || it.value==null || (Array.isArray(it.value)&&!it.value.length)) return;
     const f=FIELDS[it.id];
     // 手機點選的欄位：對話有提到就以對話為準；和手機一樣就維持手機標示
@@ -1681,6 +1681,14 @@ $('revImport').onclick = ()=>{
     if(PHONE.set.has(pk)){
       const pv = (S.phone_values||{})[it.id];
       if(same(pv, it.value)){ it.tier = '手機（對話相同）'; return; }
+      // 護理人員在手機上點過 → 以手機為準；沒點過（停在預設值）→ 對話有逐字稿原句才改
+      const okEv = it.ev && !String(it.ev).startsWith('（非逐字稿原句）');
+      if(PHONE.touched.has(pk) || !okEv){
+        it.tier = PHONE.touched.has(pk) ? '手機有點選→保留手機' : '手機預設→對話無原句，保留手機';
+        PHONE.kept = PHONE.kept || [];
+        PHONE.kept.push({ id: it.id, label: f.label, phone_value: pv ?? null, ai_value: it.value, touched_on_phone: PHONE.touched.has(pk), evidence: it.ev || '' });
+        return;
+      }
       PHONE.override.set(pk, { id: it.id, phone_value: pv ?? null, ai_value: it.value, touched_on_phone: PHONE.touched.has(pk) });
       PHONE.set.delete(pk); it.tier = '手機→對話優先'; it.note = [it.note, `手機原為「${Array.isArray(pv)?pv.join('、'):(pv??'未點')}」`].filter(Boolean).join('；');
     }
@@ -1697,7 +1705,8 @@ $('revImport').onclick = ()=>{
   S.items = ITEMS.map(it=>{ const f=FIELDS[it.id]; return {id:it.id, tab:f.tab, label:f.parent?`${FIELDS[f.parent].label}－${f.label}`:f.label, ai_value:it.ai, final_value:it.del?null:it.value, status:(it.del||it.value==null||it.value===''||(Array.isArray(it.value)&&!it.value.length))?'刪除':same(it.ai,it.value)?'採用':'修改', tier:it.tier, source:it.src||'', note:it.note||''}; });
   S.transcript_ai = RESULT.tr.text; S.transcript_final = tsText; S.pending = true;
   S.phone_fields = [...PHONE.set].map(k=>({id:k, label:FIELDS[k].label, phone_value:(S.phone_values||{})[k]??null, touched_on_phone:PHONE.touched.has(k)}));
-  S.phone_override = [...PHONE.override.values()].map(o=>({...o, label:FIELDS[o.id].label}));   // 研究：手機的值被對話覆蓋（另外記一類）
+  S.phone_override = [...PHONE.override.values()].map(o=>({...o, label:FIELDS[o.id].label}));
+  S.phone_kept = PHONE.kept;   // 研究：AI 和手機不同、但保留手機的（護理人員有點過，或對話沒有原句）   // 研究：手機的值被對話覆蓋（另外記一類）
   S.record = {type:$('rType').value, with:getWith(), teach:(RCD.teach||[]).map(t=>({text:t.text,on:t.on})), obs:RCD.obs.map(o=>({module:o.module,text:o.text,on:o.on,flag:o.flag||''})), from_assessment:mergedObs().asm.map(o=>o.text), dropped:RCD.dropped, activity:RCD.act, todo_left:($('rec1').value.match(/【待填：/g)||[]).length, edited:RCD.edited};
   if(!values.admit_place && $('rPlace').value) values.admit_place=$('rPlace').value;
   if(!values.admit_way && $('rWay').value) values.admit_way=$('rWay').value;
