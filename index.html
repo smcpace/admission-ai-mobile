@@ -1321,6 +1321,13 @@ function asmSummary(){
   const e=values.gcs_e, vv=values.gcs_v, m=values.gcs_m; if(e&&vv&&m) rows.push(`GCS：E${e}V${vv}M${m}`);
   return rows.slice(0,40).join('\n');
 }
+// 疼痛：用手機疼痛頁點的值，分數大於 3 分才寫進 O（例：左臉頰脹痛，疼痛分數7分）。不經 AI
+function painSentence(){
+  const p = ((typeof S!=='undefined' && S && S.phone_values)||{}).pain;
+  if(!p || p.has!=='有' || !/^\d+$/.test(String(p.S??'')) || +p.S <= 3) return '';
+  const loc = Object.values(p.R||{}).flat().join('、'), q = (p.Q||[]).filter(x=>x!=='無'&&x!=='無法說出').join('、');
+  return `${loc||q ? `${loc}${q||'疼痛'}，` : ''}疼痛分數${p.S}分`;
+}
 // O 段前半由系統依入院評估組成（意識→GCS→呼吸→特殊狀況→皮膚→管路→排泄），規則與 Peggy 討論確定：
 // 正常只寫「意識清楚，呼吸平順」；異常照勾選寫；特殊狀況與皮膚有護理師口述細節時用口述；管路同一種只寫一次
 const SUBJ = /^(主訴|自述|病人(表示|自述|主訴|說)|病患表示|家屬(表示|說|代述))/;   // 病人、家屬說的屬於 S，不放 O／I
@@ -1365,6 +1372,7 @@ function oFront(){
   // 排泄：只寫人工造口、人工肛門（導尿管已在管路），照評估選項文字；其他（正常、小便型態）不寫
   if(values.urine_way === '人工造口') add('人工造口');
   if(values.stool_way === '人工肛門') add('人工肛門');
+  add(painSentence());   // 疼痛大於 3 分才寫，放最後
   return out;
 }
 // E 段由系統組成（與 Peggy 確認）：衛教了解 → 陪伴（沒有家屬、看護就寫「獨自一人於病室」）→ 安全
