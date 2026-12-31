@@ -298,7 +298,7 @@ table.lg th{background:#f0f2f4}
 
 <!-- 疼痛評估 -->
 <div class="mask" id="mPain"><div class="modal wide">
-  <div class="mh">🩹 疼痛評估 <span class="sub">（已帶入手機點選的值；對話有提到的以對話為準，可直接修改）</span> <button class="x" data-close="mPain">×</button></div>
+  <div class="mh">🩹 疼痛評估 <span class="sub">（已帶入手機點選的值，可直接修改）</span> <button class="x" data-close="mPain">×</button></div>
   <div class="mb"><div id="painMsg"></div><div class="box" id="painBox"></div></div>
   <div class="mf"><button class="b" data-close="mPain">稍後再說</button><button class="b save" id="painConfirm">確認疼痛評估</button></div>
 </div></div>
@@ -412,16 +412,16 @@ const SCHEMA = [
    R('activity_will','活動意願',['主動','需協助','無意願']),
    R('sleep','睡眠型態',['正常','失眠','服藥助睡'],{sub:{id:'sleep_hours',label:'每天約睡眠',type:'number',unit:'小時',req:true,when:null}}),
    {id:'peds4',label:'兒科專用-肌肉張力',type:'flag',ai:false}]},
- {tab:'疼痛評估', pain:true, fields:[
-   R('pain_has','有無疼痛',['無','有']),
-   R('pain_s','強度 S（分數）',[...Array(11).keys()].map(String).concat('無法量化'),{req:false}),
-   C('pain_r','部位 R',pairs(Object.entries(PAIN_R)),{req:false,grouped:'fold'}),
-   C('pain_q','性質 Q',[...PAIN_Q,'無','無法說出'],{req:false}),
-   C('pain_relief','緩解 P',PAIN_RELIEF,{req:false}),
-   C('pain_worse','加劇 P',PAIN_WORSE,{req:false}),
-   C('pain_u','影響 U',pairs(PAIN_U).concat('無'),{req:false,grouped:true}),
-   C('pain_cause','疼痛原因（護理人員判斷）',pairs(PAIN_CAUSE).concat(['心理因素','靈性因素','暫時無法評估']),{req:false,grouped:true}),
-   {id:'pain_other',label:'其它／備註',type:'text',wide:true,req:false}]},
+ {tab:'疼痛評估', pain:true, fields:[   // ai:false：不送 AI 擷取（含延伸欄位），只用手機點的值
+   R('pain_has','有無疼痛',['無','有'],{ai:false}),
+   R('pain_s','強度 S（分數）',[...Array(11).keys()].map(String).concat('無法量化'),{ai:false,req:false}),
+   C('pain_r','部位 R',pairs(Object.entries(PAIN_R)),{ai:false,req:false,grouped:'fold'}),
+   C('pain_q','性質 Q',[...PAIN_Q,'無','無法說出'],{ai:false,req:false}),
+   C('pain_relief','緩解 P',PAIN_RELIEF,{ai:false,req:false}),
+   C('pain_worse','加劇 P',PAIN_WORSE,{ai:false,req:false}),
+   C('pain_u','影響 U',pairs(PAIN_U).concat('無'),{ai:false,req:false,grouped:true}),
+   C('pain_cause','疼痛原因（護理人員判斷）',pairs(PAIN_CAUSE).concat(['心理因素','靈性因素','暫時無法評估']),{ai:false,req:false,grouped:true}),
+   {id:'pain_other',label:'其它／備註',type:'text',wide:true,req:false,ai:false}]},
  {tab:'社會互動', fields:[
    R('religion','宗教信仰',['無','民間信仰','佛教','道教','一貫道','基督教','天主教','回教','伊斯蘭教','猶太教','東正教']),
    R('living','居住狀況',['居家','獨居','機構']),
@@ -501,8 +501,7 @@ const HINTS = {
 // AI 擷取範圍：需問病人或家屬才能取得的欄位，加上手機點選的欄位（對話有提到以對話為準）（觀察類、系統類欄位由護理師填寫）
 const AI_SCOPE = new Set(['nationality','marital','edu','lang','job','present_illness','past_history','eat_way','eat_status','food_taboo',
   'urine_way','urine_type','stool_way','stool_type','sleep','sleep_hours','religion','living','long_med','habit_sub','caregiver','finance','compliance',
-  'adl_eat','adl_dress','adl_bath','adl_bed','adl_general','admit_way','air_special','wound','drain',
-  'pain_has','pain_s','pain_r','pain_q','pain_relief','pain_worse','pain_u','pain_cause','pain_other']);   // 手機點選的欄位：對話有提到以對話為準，沒提到用手機的選項
+  'adl_eat','adl_dress','adl_bath','adl_bed','adl_general','admit_way','air_special','wound','drain']);   // 疼痛不交給 AI（送出內容會超過 Groq 免費方案上限），只用手機點的值   // 手機點選的欄位：對話有提到以對話為準，沒提到用手機的選項
 const FIELDS = {};
 SCHEMA.forEach(t=>t.fields.forEach(f=>{
   const reg = x => { x.tab=t.tab; FIELDS[x.id]=x; };
