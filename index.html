@@ -1779,7 +1779,7 @@ function applyJob(job){
     mode_final: m.mode_final, pages_seen: m.pages_seen, page_log: m.page_log, phone_values: pv, phone_touched: m.phone_touched,
     channels: m.channels, hidden_events: m.hidden_events, uploaded_at: m.uploaded_at, processed_at: job.processed_at,
     queue_wait_seconds: job.queue_wait_seconds, transcribe_seconds: tr.seconds, extract_seconds: job.ex.seconds, audio_seconds: tr.audio_seconds,
-    asr_model: tr.model, llm_model: job.ex.model, loaded_at: new Date().toISOString(),
+    asr_model: tr.model, llm_model: job.ex.model, llm_calls: job.ex.calls || 1, loaded_at: new Date().toISOString(),
     wait_after_stop_seconds: m.ended_at ? Math.round((Date.now()-new Date(m.ended_at))/1000) : null };
   try{ if(m.nurse_id) localStorage.setItem('nurseId', m.nurse_id); }catch(e){}
   RESULT = { tr, ex: job.ex };
