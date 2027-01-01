@@ -1744,14 +1744,15 @@ async function loadJobs(quiet){
     return `<div class="job"><div class="jm"><b>${esc(j.case_name||j.case_id)}</b>${j.dept?`｜${esc(j.dept)}`:''}　<span class="jst ${c}">${t}</span><br>
       錄音 ${dt(j.started_at)}（${mmss(j.record_seconds)}）　護理師 ${esc(j.nurse_id||'')}　${j.mode_final==='overview'?'總覽模式':'逐頁模式'}${eta}
       ${j.status==='error'?`<div class="note">${esc(j.error||'')}</div>`:''}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${j.status==='done'||j.status==='used' ? `<button class="b save" data-job="${esc(j.job_id)}">${j.status==='used'?'再次帶入':'帶入'}</button><button class="b" data-retry="${esc(j.job_id)}" data-done="1" title="用最新的規則重新轉文字、重新整理">重新處理</button>` : j.status==='error' ? `<button class="b" data-retry="${esc(j.job_id)}">重新處理</button>` : ''}</div></div>`; }).join('');
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${j.status==='done'||j.status==='used' ? `<button class="b save" data-job="${esc(j.job_id)}">${j.status==='used'?'再次帶入':'帶入'}</button><button class="b" data-retry="${esc(j.job_id)}" data-textonly="1" title="沿用原本的逐字稿，只用最新規則重新整理欄位">只重跑 AI</button><button class="b" data-retry="${esc(j.job_id)}" data-done="1" title="用最新的規則重新轉文字、重新整理">重新處理</button>` : j.status==='error' ? `<button class="b" data-retry="${esc(j.job_id)}" data-textonly="1" title="沿用原本的逐字稿，只用最新規則重新整理欄位">只重跑 AI</button><button class="b" data-retry="${esc(j.job_id)}">重新處理</button>` : ''}</div></div>`; }).join('');
 }
 $('jobList').addEventListener('click', async e=>{
   const id = e.target.dataset.job, rid = e.target.dataset.retry;
   if(rid){
     if(e.target.dataset.done && !confirm('用最新的規則重新處理這筆錄音？\n會重新轉文字、重新整理，大約 1～2 分鐘，原本的整理結果會被取代。')) return;
+    const only = !!e.target.dataset.textonly;
     e.target.disabled = true;
-    try{ await gs('mRetry', {job_id:rid}); toast('已重新排入處理，大約 1～2 分鐘後會顯示「已完成」'); loadJobs(true); }catch(err){ toast(err.message, 6000); e.target.disabled = false; } return; }
+    try{ await gs('mRetry', {job_id:rid, text_only:only}); toast(only ? '用原本的逐字稿重跑 AI，完成後會顯示「已完成」，再按「帶入」' : '已重新排入處理，大約 1～2 分鐘後會顯示「已完成」'); loadJobs(true); }catch(err){ toast(err.message, 6000); e.target.disabled = false; } return; }
   if(!id) return;
   e.target.disabled = true; e.target.textContent = '讀取中…';
   try{ const job = await gs('mGet', {job_id:id}); applyJob(job); }
